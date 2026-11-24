@@ -3279,7 +3279,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "no computador que abriu esta página"],
+      "c": [
+        " ",
+        "no computador que abriu esta página"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3291,7 +3294,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· quem executar recebe este acesso"],
+      "c": [
+        " ",
+        "· quem executar recebe este acesso"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12924,5 +12930,25 @@
   "27d76249d09eb69f": "Guia de revisão pronto",
   "faa3bb26abb39c93": "O guia de revisão falhou",
   "b7df38b7d8792d78": "Abrir guia",
-  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão"
+  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão",
+  "58cabf2ead969981": "Voz: Turno interrompido",
+  "40553a2803cd77bd": "Voz: Rascunho limpo",
+  "688841dee65b495c": "Voz: Alternado para {model}",
+  "4170a089def95106": "URL do endpoint STT local",
+  "7372037f12cef7fa": "Endpoint HTTP opcional compatível com OpenAI ou whisper.cpp (por exemplo, http://127.0.0.1:8178/inference ou um servidor STT na LAN). Deixe em branco para usar os modelos locais integrados.",
+  "3f4d73157d7e1bbd": "Nome do modelo STT local",
+  "c8ace188ab296e00": "Campo de modelo enviado ao servidor STT local (padrão: whisper-1).",
+  "f92b53170d3befb8": "URL do endpoint local de limpeza em 2ª etapa",
+  "aacbb703bcc5c618": "Endpoint local opcional compatível com /v1/chat/completions da OpenAI (por exemplo, Ollama, llama.cpp ou Spark) para corrigir pontuação e erros de digitação. Deixe em branco para usar o limpador local integrado sem chamadas de API.",
+  "b949144b6ef6c480": "Nome do modelo de limpeza local",
+  "d5bae3edb768d1f8": "Nome do modelo enviado ao seu endpoint local de limpeza.",
+  "6e0937fb9fa87356": "Controle mãos livres",
+  "f77671f71c7e83f1": "Comandos de voz",
+  "e561bf178715f035": "Diga “switch to Opus”, “stop generating”, “clear draft” ou termine com “send it” para controlar modelos de IA por voz.",
+  "bbf5c2c487c62cad": "Envio automático na pausa",
+  "1ee0e1a3e4784e51": "Encerra a gravação e envia o prompt automaticamente após uma pausa na fala.",
+  "330d748e00faa418": "Pausa de silêncio",
+  "8615a621c28bb2df": "Quanto tempo aguardar após parar de falar antes de enviar.",
+  "0221a43edf5adf25": "Limpeza local em 2ª etapa (sem chamada de API)",
+  "8f9938d54f9f87ac": "Corrige automaticamente maiúsculas, pontuação, repetições e correções faladas localmente assim que você para de falar."
 }

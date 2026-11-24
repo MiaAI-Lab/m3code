@@ -3280,7 +3280,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"],
+      "c": [
+        " ",
+        "auf dem Computer, der diese Seite geöffnet hat"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3292,7 +3295,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"],
+      "c": [
+        " ",
+        "· wer es ausführt, erhält diesen Zugriff"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12924,5 +12930,25 @@
   "27d76249d09eb69f": "Review-Leitfaden bereit",
   "faa3bb26abb39c93": "Review-Leitfaden fehlgeschlagen",
   "b7df38b7d8792d78": "Leitfaden öffnen",
-  "9e91e9a77b664e4e": "Review-Leitfaden konnte nicht gestartet werden"
+  "9e91e9a77b664e4e": "Review-Leitfaden konnte nicht gestartet werden",
+  "58cabf2ead969981": "Sprache: Durchlauf gestoppt",
+  "40553a2803cd77bd": "Sprache: Entwurf gelöscht",
+  "688841dee65b495c": "Sprache: Zu {model} gewechselt",
+  "4170a089def95106": "URL des lokalen STT-Endpunkts",
+  "7372037f12cef7fa": "Optionaler OpenAI-kompatibler oder whisper.cpp-HTTP-Endpunkt (z. B. http://127.0.0.1:8178/inference oder ein LAN-STT-Server). Leer lassen für integrierte lokale Modelle.",
+  "3f4d73157d7e1bbd": "Lokaler STT-Modellname",
+  "c8ace188ab296e00": "Modellfeld, das an den lokalen STT-Server gesendet wird (Standard: whisper-1).",
+  "f92b53170d3befb8": "URL des lokalen Endpunkts für die Nachbearbeitung",
+  "aacbb703bcc5c618": "Optionaler lokaler OpenAI-kompatibler /v1/chat/completions-Endpunkt (z. B. Ollama, llama.cpp oder Spark) für Zeichensetzung und Tippfehlerkorrektur. Leer lassen für den integrierten lokalen Bereiniger ohne API-Aufruf.",
+  "b949144b6ef6c480": "Lokaler Bereinigungsmodellname",
+  "d5bae3edb768d1f8": "Modellname, der an den lokalen Bereinigungsendpunkt gesendet wird.",
+  "6e0937fb9fa87356": "Freihandsteuerung",
+  "f77671f71c7e83f1": "Sprachbefehle",
+  "e561bf178715f035": "Sage „switch to Opus“, „stop generating“, „clear draft“ oder beende mit „send it“, um KI-Modelle per Sprache zu steuern.",
+  "bbf5c2c487c62cad": "Automatisch senden bei Pause",
+  "1ee0e1a3e4784e51": "Aufnahme nach einer Sprechpause automatisch beenden und den Prompt absenden.",
+  "330d748e00faa418": "Stillepause",
+  "8615a621c28bb2df": "Wie lange nach dem Sprechen vor dem Senden gewartet wird.",
+  "0221a43edf5adf25": "Lokale Nachbearbeitung (ohne API-Aufruf)",
+  "8f9938d54f9f87ac": "Korrigiert Groß-/Kleinschreibung, Zeichensetzung, Wiederholungen und gesprochene Korrekturen direkt lokal nach dem Sprechen."
 }

@@ -3279,7 +3279,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "sur l’ordinateur qui a ouvert cette page"],
+      "c": [
+        " ",
+        "sur l’ordinateur qui a ouvert cette page"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3291,7 +3294,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· quiconque l’exécute obtient cet accès"],
+      "c": [
+        " ",
+        "· quiconque l’exécute obtient cet accès"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12924,5 +12930,25 @@
   "27d76249d09eb69f": "Guide de revue prêt",
   "faa3bb26abb39c93": "Échec du guide de revue",
   "b7df38b7d8792d78": "Ouvrir le guide",
-  "9e91e9a77b664e4e": "Impossible de démarrer un guide de revue"
+  "9e91e9a77b664e4e": "Impossible de démarrer un guide de revue",
+  "58cabf2ead969981": "Voix : Tour arrêté",
+  "40553a2803cd77bd": "Voix : Brouillon effacé",
+  "688841dee65b495c": "Voix : Basculé vers {model}",
+  "4170a089def95106": "URL du point de terminaison STT local",
+  "7372037f12cef7fa": "Point de terminaison HTTP facultatif compatible OpenAI ou whisper.cpp (par exemple http://127.0.0.1:8178/inference ou un serveur STT sur le réseau local). Laissez vide pour utiliser les modèles locaux intégrés.",
+  "3f4d73157d7e1bbd": "Nom du modèle STT local",
+  "c8ace188ab296e00": "Champ de modèle envoyé au serveur STT local (par défaut : whisper-1).",
+  "f92b53170d3befb8": "URL du point de terminaison local de nettoyage (2e passe)",
+  "aacbb703bcc5c618": "Point de terminaison local facultatif compatible /v1/chat/completions OpenAI (par exemple Ollama, llama.cpp ou Spark) pour corriger la ponctuation et les fautes. Laissez vide pour utiliser le nettoyeur local intégré sans appel API.",
+  "b949144b6ef6c480": "Nom du modèle de nettoyage local",
+  "d5bae3edb768d1f8": "Nom du modèle envoyé à votre point de terminaison local de nettoyage.",
+  "6e0937fb9fa87356": "Contrôle mains libres",
+  "f77671f71c7e83f1": "Commandes vocales",
+  "e561bf178715f035": "Dites « switch to Opus », « stop generating », « clear draft » ou terminez par « send it » pour piloter les modèles IA à la voix.",
+  "bbf5c2c487c62cad": "Envoi automatique après une pause",
+  "1ee0e1a3e4784e51": "Termine automatiquement l’enregistrement et envoie votre message après une pause vocale.",
+  "330d748e00faa418": "Pause de silence",
+  "8615a621c28bb2df": "Durée d’attente après l’arrêt de la parole avant l’envoi.",
+  "0221a43edf5adf25": "Nettoyage local en 2e passe (sans appel API)",
+  "8f9938d54f9f87ac": "Corrige automatiquement la casse, la ponctuation, les hésitations et les corrections dictées localement dès que vous cessez de parler."
 }

@@ -3279,7 +3279,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "på datorn som öppnade den här sidan"],
+      "c": [
+        " ",
+        "på datorn som öppnade den här sidan"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3291,7 +3294,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· den som kör den får den här åtkomsten"],
+      "c": [
+        " ",
+        "· den som kör den får den här åtkomsten"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12932,5 +12938,25 @@
   "27d76249d09eb69f": "Granskningsguiden är klar",
   "faa3bb26abb39c93": "Granskningsguiden misslyckades",
   "b7df38b7d8792d78": "Öppna guiden",
-  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide"
+  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide",
+  "58cabf2ead969981": "Röst: Stoppade omgång",
+  "40553a2803cd77bd": "Röst: Rensade utkast",
+  "688841dee65b495c": "Röst: Bytte till {model}",
+  "4170a089def95106": "URL för lokal STT-slutpunkt",
+  "7372037f12cef7fa": "Valfri OpenAI-kompatibel eller whisper.cpp HTTP-slutpunkt (till exempel http://127.0.0.1:8178/inference eller en lokal LAN-STT-server). Lämna tomt för inbyggda lokala modeller.",
+  "3f4d73157d7e1bbd": "Lokalt STT-modellnamn",
+  "c8ace188ab296e00": "Modellfält som skickas till den lokala STT-servern (standard: whisper-1).",
+  "f92b53170d3befb8": "URL för lokal andra-pass-rensning",
+  "aacbb703bcc5c618": "Valfri lokal OpenAI-kompatibel /v1/chat/completions-slutpunkt (till exempel Ollama, llama.cpp eller Spark) för skiljetecken och stavfel. Lämna tomt för den inbyggda lokala rensaren utan API-anrop.",
+  "b949144b6ef6c480": "Lokalt rensningsmodellnamn",
+  "d5bae3edb768d1f8": "Modellnamn som skickas till din lokala rensningsslutpunkt.",
+  "6e0937fb9fa87356": "Handsfree-styrning",
+  "f77671f71c7e83f1": "Röstkommandon",
+  "e561bf178715f035": "Säg ”switch to Opus”, ”stop generating”, ”clear draft” eller avsluta med ”send it” för att styra AI-modeller med rösten.",
+  "bbf5c2c487c62cad": "Skicka automatiskt vid paus",
+  "1ee0e1a3e4784e51": "Avsluta inspelningen automatiskt och skicka prompten efter en talpaus.",
+  "330d748e00faa418": "Tystnadspaus",
+  "8615a621c28bb2df": "Hur länge det ska vänta efter att du slutat tala innan det skickas.",
+  "0221a43edf5adf25": "Lokal andra-pass-rensning (inget API-anrop)",
+  "8f9938d54f9f87ac": "Rättar automatiskt versaler, skiljetecken, upprepningar och talade rättelser lokalt direkt när du slutar tala."
 }

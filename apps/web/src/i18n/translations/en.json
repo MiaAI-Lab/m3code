@@ -3281,7 +3281,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3293,7 +3296,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -12933,5 +12939,25 @@
   "27d76249d09eb69f": "Review guide ready",
   "faa3bb26abb39c93": "Review guide failed",
   "b7df38b7d8792d78": "Open guide",
-  "9e91e9a77b664e4e": "Could not start a review guide"
+  "9e91e9a77b664e4e": "Could not start a review guide",
+  "58cabf2ead969981": "Voice: Stopped turn",
+  "40553a2803cd77bd": "Voice: Cleared draft",
+  "688841dee65b495c": "Voice: Switched to {model}",
+  "4170a089def95106": "Local STT endpoint URL",
+  "7372037f12cef7fa": "Optional OpenAI-compatible or whisper.cpp HTTP endpoint (for example, http://127.0.0.1:8178/inference or a Spark LAN STT server). Leave blank to use built-in local models.",
+  "3f4d73157d7e1bbd": "Local STT model name",
+  "c8ace188ab296e00": "Model field sent to the local STT server (defaults to whisper-1).",
+  "f92b53170d3befb8": "Local 2nd-pass cleanup endpoint URL",
+  "aacbb703bcc5c618": "Optional local OpenAI-compatible /v1/chat/completions endpoint (for example, Ollama, llama.cpp, or Spark) for Phase 2 punctuation and typo cleanup. Leave blank to use the built-in zero-API-call local cleaner.",
+  "b949144b6ef6c480": "Local cleanup model name",
+  "d5bae3edb768d1f8": "Model name sent to your local cleanup endpoint.",
+  "6e0937fb9fa87356": "Hands-free control",
+  "f77671f71c7e83f1": "Voice commands",
+  "e561bf178715f035": "Say “switch to Opus”, “stop generating”, “clear draft”, or end with “send it” to drive AI models by voice.",
+  "bbf5c2c487c62cad": "Auto-send on pause",
+  "1ee0e1a3e4784e51": "Automatically finish recording and submit your prompt after a pause in speech.",
+  "330d748e00faa418": "Silence pause",
+  "8615a621c28bb2df": "How long to wait after you stop speaking before sending.",
+  "0221a43edf5adf25": "Local 2nd-pass cleanup (no API call)",
+  "8f9938d54f9f87ac": "Automatically fixes capitalization, punctuation, stutters, and spoken corrections locally right after you stop speaking."
 }
