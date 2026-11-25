@@ -3291,7 +3291,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"],
+      "c": [
+        " ",
+        "auf dem Computer, der diese Seite geöffnet hat"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3303,7 +3306,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"],
+      "c": [
+        " ",
+        "· wer es ausführt, erhält diesen Zugriff"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12999,5 +13005,6 @@
   "a7f525695195f5b3": "Umbenennen…",
   "f55c5e2d516fc269": "Nicht begonnen",
   "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}}).",
-  "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst"
+  "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst",
+  "800966eb58181745": "Prüfe, welche Sprachen das Modell unterstützt…"
 }

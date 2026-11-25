@@ -3290,7 +3290,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "en el ordenador que abrió esta página"],
+      "c": [
+        " ",
+        "en el ordenador que abrió esta página"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3302,7 +3305,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· quien lo ejecute obtiene este acceso"],
+      "c": [
+        " ",
+        "· quien lo ejecute obtiene este acceso"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12995,5 +13001,6 @@
   "a7f525695195f5b3": "Cambiar nombre…",
   "f55c5e2d516fc269": "Sin empezar",
   "08b9f06856f3c309": "Su CPU está sobrecargada (carga {load} en {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}}).",
-  "fe58cbefbe807434": "Reintenta o elimina las cargas de archivos fallidas antes de guardar este prompt"
+  "fe58cbefbe807434": "Reintenta o elimina las cargas de archivos fallidas antes de guardar este prompt",
+  "800966eb58181745": "Comprobando qué idiomas admite el modelo…"
 }
