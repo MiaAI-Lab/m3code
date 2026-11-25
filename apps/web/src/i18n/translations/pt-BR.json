@@ -3281,7 +3281,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "no computador que abriu esta página"],
+      "c": [
+        " ",
+        "no computador que abriu esta página"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3293,7 +3296,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· quem executar recebe este acesso"],
+      "c": [
+        " ",
+        "· quem executar recebe este acesso"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -12407,10 +12413,26 @@
   "a16b48709357a5a7": "Gerenciar uso",
   "a00e74aaa421c524": "restante",
   "0e34c3076c08feb2": [
-    { "t": "span", "i": 1, "c": ["↻ +", { "i": 2, "k": "_gt_value_2", "v": "v" }, "%"] },
+    {
+      "t": "span",
+      "i": 1,
+      "c": [
+        "↻ +",
+        {
+          "i": 2,
+          "k": "_gt_value_2",
+          "v": "v"
+        },
+        "%"
+      ]
+    },
     " ",
     "em ",
-    { "i": 3, "k": "_gt_value_3", "v": "v" }
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    }
   ],
   "8bd6f07136317c8f": "Nenhum provedor nos ambientes selecionados informa limites de assinatura.",
   "87f5d0c61b335f38": "Veja o uso no ChatGPT com sua conta conectada.",
@@ -12949,5 +12971,6 @@
   "27d76249d09eb69f": "Guia de revisão pronto",
   "faa3bb26abb39c93": "O guia de revisão falhou",
   "b7df38b7d8792d78": "Abrir guia",
-  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão"
+  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão",
+  "91aadfc843c600de": "Verificar conta Google"
 }
