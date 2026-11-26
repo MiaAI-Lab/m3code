@@ -2413,7 +2413,6 @@
   "a6eeff30440d26a2": "Issue {key}",
   "c0e2d952114e7d59": "de {author}",
   "2195cdd7774c1c23": "autor desconocido",
-  "093394ace72dbd79": "{count, plural, one {{count} comentario} other {{count} comentarios}}",
   "9468ea8c5e569821": "Este dispositivo no tiene permiso para cambiar el control de versiones en este entorno.",
   "3333d6830127e57f": "Vuelve a conectarte para hacer cambios.",
   "92d0d4eab2596772": "El gestor de issues lo rechazó.",

@@ -2413,7 +2413,6 @@
   "a6eeff30440d26a2": "Issue {key}",
   "c0e2d952114e7d59": "von {author}",
   "2195cdd7774c1c23": "unbekannter Autor",
-  "093394ace72dbd79": "{count, plural, one {{count} Kommentar} other {{count} Kommentare}}",
   "9468ea8c5e569821": "Dieses Gerät darf die Versionskontrolle in dieser Umgebung nicht ändern.",
   "3333d6830127e57f": "Verbinde dich erneut, um Änderungen vorzunehmen.",
   "92d0d4eab2596772": "Der Tracker hat es abgelehnt.",

@@ -2413,7 +2413,6 @@
   "a6eeff30440d26a2": "Ärende {key}",
   "c0e2d952114e7d59": "av {author}",
   "2195cdd7774c1c23": "okänd författare",
-  "093394ace72dbd79": "{count, plural, one {{count} kommentar} other {{count} kommentarer}}",
   "9468ea8c5e569821": "Den här enheten får inte ändra versionshantering i den här miljön.",
   "3333d6830127e57f": "Anslut igen för att göra ändringar.",
   "92d0d4eab2596772": "Ärendehanteraren nekade.",
