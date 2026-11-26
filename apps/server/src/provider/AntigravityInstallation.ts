@@ -762,7 +762,6 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
           baseEnv: environment,
         });
         const runtime = yield* makeAntigravityAcpRuntime({
-          runtimeVersion: expectedVersion,
           spawn: buildAntigravityAcpSpawnInput({
             installation: executable,
             profile,
