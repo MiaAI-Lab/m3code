@@ -3290,7 +3290,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "på datorn som öppnade den här sidan"],
+      "c": [
+        " ",
+        "på datorn som öppnade den här sidan"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -3302,7 +3305,10 @@
       "v": "v"
     },
     {
-      "c": [" ", "· den som kör den får den här åtkomsten"],
+      "c": [
+        " ",
+        "· den som kör den får den här åtkomsten"
+      ],
       "i": 2,
       "t": "span"
     }
@@ -13008,5 +13014,23 @@
   "f55c5e2d516fc269": "Inte påbörjad",
   "08b9f06856f3c309": "Processorn är överbelastad (belastning {load} på {cpuCount, plural, one {{cpuCount} kärna} other {{cpuCount} kärnor}}).",
   "fe58cbefbe807434": "Försök igen eller ta bort misslyckade filuppladdningar innan du sparar denna prompt",
-  "800966eb58181745": "Kontrollerar vilka språk modellen stöder…"
+  "800966eb58181745": "Kontrollerar vilka språk modellen stöder…",
+  "06d3fe3e6b255d15": [
+    "+",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " till"
+  ],
+  "f1b18820c0ab93ac": [
+    "+",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " till i Länkade objekt"
+  ]
 }
