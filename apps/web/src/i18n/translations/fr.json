@@ -12975,5 +12975,10 @@
   "381ceed77cb8b2b3": "Arrêter {name}",
   "5b9fda36b610d25c": "Arrêter",
   "1d372f6d555dde3c": "Arrêter tous les appareils",
-  "46f927ee332c1065": "{others, plural, =0 {Il est partagé avec d’autres fils en cours. Arrêtez-les pour le libérer.} one {Il est partagé avec {others} fil en cours. Arrêtez-le pour le libérer.} other {Il est partagé avec {others} fils en cours. Arrêtez-les pour le libérer.}}"
+  "46f927ee332c1065": "{others, plural, =0 {Il est partagé avec d’autres fils en cours. Arrêtez-les pour le libérer.} one {Il est partagé avec {others} fil en cours. Arrêtez-le pour le libérer.} other {Il est partagé avec {others} fils en cours. Arrêtez-les pour le libérer.}}",
+  "0e573160f73e19bc": "Le fichier est indisponible.",
+  "717c1c47a852a1a5": "Mettre la narration en pause",
+  "0eceb5780908eb6c": "Lire à voix haute",
+  "3ee98da81538c6de": "Impossible de lire la narration.",
+  "95435f0b59cb2193": "Aperçu audio"
 }

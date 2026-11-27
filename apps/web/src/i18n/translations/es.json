@@ -12971,5 +12971,10 @@
   "381ceed77cb8b2b3": "Detener {name}",
   "5b9fda36b610d25c": "Detener",
   "1d372f6d555dde3c": "Detener todos los dispositivos",
-  "46f927ee332c1065": "{others, plural, =0 {Se comparte con otros hilos en curso. Detenlos para liberarlo.} one {Se comparte con {others} hilo en curso. Detenlo para liberarlo.} other {Se comparte con {others} hilos en curso. Detenlos para liberarlo.}}"
+  "46f927ee332c1065": "{others, plural, =0 {Se comparte con otros hilos en curso. Detenlos para liberarlo.} one {Se comparte con {others} hilo en curso. Detenlo para liberarlo.} other {Se comparte con {others} hilos en curso. Detenlos para liberarlo.}}",
+  "0e573160f73e19bc": "El archivo no está disponible.",
+  "717c1c47a852a1a5": "Pausar narración",
+  "0eceb5780908eb6c": "Leer en voz alta",
+  "3ee98da81538c6de": "No se pudo reproducir la narración.",
+  "95435f0b59cb2193": "Vista previa de audio"
 }

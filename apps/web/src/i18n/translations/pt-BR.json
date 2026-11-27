@@ -12975,5 +12975,10 @@
   "381ceed77cb8b2b3": "Parar {name}",
   "5b9fda36b610d25c": "Parar",
   "1d372f6d555dde3c": "Parar todos os dispositivos",
-  "46f927ee332c1065": "{others, plural, =0 {Ele é compartilhado com outras threads em andamento. Pare-as para liberá-lo.} one {Ele é compartilhado com {others} thread em andamento. Pare-a para liberá-lo.} other {Ele é compartilhado com {others} threads em andamento. Pare-as para liberá-lo.}}"
+  "46f927ee332c1065": "{others, plural, =0 {Ele é compartilhado com outras threads em andamento. Pare-as para liberá-lo.} one {Ele é compartilhado com {others} thread em andamento. Pare-a para liberá-lo.} other {Ele é compartilhado com {others} threads em andamento. Pare-as para liberá-lo.}}",
+  "0e573160f73e19bc": "O arquivo não está disponível.",
+  "717c1c47a852a1a5": "Pausar narração",
+  "0eceb5780908eb6c": "Ler em voz alta",
+  "3ee98da81538c6de": "Não foi possível reproduzir a narração.",
+  "95435f0b59cb2193": "Prévia de áudio"
 }

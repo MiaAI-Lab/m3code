@@ -12984,5 +12984,10 @@
   "381ceed77cb8b2b3": "Stop {name}",
   "5b9fda36b610d25c": "Stop",
   "1d372f6d555dde3c": "Stop all devices",
-  "46f927ee332c1065": "{others, plural, =0 {It is shared with other working threads. Stop those to free it.} one {It is shared with {others} working thread. Stop that thread to free it.} other {It is shared with {others} working threads. Stop those to free it.}}"
+  "46f927ee332c1065": "{others, plural, =0 {It is shared with other working threads. Stop those to free it.} one {It is shared with {others} working thread. Stop that thread to free it.} other {It is shared with {others} working threads. Stop those to free it.}}",
+  "0e573160f73e19bc": "The file is unavailable.",
+  "717c1c47a852a1a5": "Pause narration",
+  "0eceb5780908eb6c": "Read aloud",
+  "3ee98da81538c6de": "Could not play narration.",
+  "95435f0b59cb2193": "Audio preview"
 }

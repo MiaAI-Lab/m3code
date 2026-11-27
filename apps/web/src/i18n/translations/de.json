@@ -12975,5 +12975,10 @@
   "381ceed77cb8b2b3": "{name} stoppen",
   "5b9fda36b610d25c": "Stoppen",
   "1d372f6d555dde3c": "Alle Geräte stoppen",
-  "46f927ee332c1065": "{others, plural, =0 {Er wird mit anderen arbeitenden Threads geteilt. Stoppe diese, um ihn freizugeben.} one {Er wird mit {others} arbeitenden Thread geteilt. Stoppe diesen, um ihn freizugeben.} other {Er wird mit {others} arbeitenden Threads geteilt. Stoppe diese, um ihn freizugeben.}}"
+  "46f927ee332c1065": "{others, plural, =0 {Er wird mit anderen arbeitenden Threads geteilt. Stoppe diese, um ihn freizugeben.} one {Er wird mit {others} arbeitenden Thread geteilt. Stoppe diesen, um ihn freizugeben.} other {Er wird mit {others} arbeitenden Threads geteilt. Stoppe diese, um ihn freizugeben.}}",
+  "0e573160f73e19bc": "Die Datei ist nicht verfügbar.",
+  "717c1c47a852a1a5": "Vorlesen pausieren",
+  "0eceb5780908eb6c": "Vorlesen",
+  "3ee98da81538c6de": "Die Vertonung konnte nicht abgespielt werden.",
+  "95435f0b59cb2193": "Audiovorschau"
 }

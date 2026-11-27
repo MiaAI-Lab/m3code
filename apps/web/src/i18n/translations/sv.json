@@ -12983,5 +12983,10 @@
   "381ceed77cb8b2b3": "Stoppa {name}",
   "5b9fda36b610d25c": "Stoppa",
   "1d372f6d555dde3c": "Stoppa alla enheter",
-  "46f927ee332c1065": "{others, plural, =0 {Den delas med andra arbetande trådar. Stoppa dem för att frigöra den.} one {Den delas med {others} arbetande tråd. Stoppa den för att frigöra den.} other {Den delas med {others} arbetande trådar. Stoppa dem för att frigöra den.}}"
+  "46f927ee332c1065": "{others, plural, =0 {Den delas med andra arbetande trådar. Stoppa dem för att frigöra den.} one {Den delas med {others} arbetande tråd. Stoppa den för att frigöra den.} other {Den delas med {others} arbetande trådar. Stoppa dem för att frigöra den.}}",
+  "0e573160f73e19bc": "Filen är inte tillgänglig.",
+  "717c1c47a852a1a5": "Pausa uppläsningen",
+  "0eceb5780908eb6c": "Läs upp",
+  "3ee98da81538c6de": "Det gick inte att spela upp uppläsningen.",
+  "95435f0b59cb2193": "Ljudförhandsvisning"
 }
