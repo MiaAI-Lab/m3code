@@ -4555,7 +4555,6 @@
   "8b34459f5f5a4d00": "Loading",
   "fcaffe60c85338e2": "Could not load older threads. Retry",
   "8294ecad72f828b4": "{count, plural, one {Show more ({count} settled hidden)} other {Show more ({count} settled hidden)}}",
-  "694e089caefce25f": "{count, plural, one {Show {count} more settled threads} other {Show {count} more settled threads}}",
   "ece9e2869077cbb6": "Discard {title}",
   "306a6f95ad9d52f7": "Unsent",
   "11276ab6c58b7a25": "Opens the draft in the new task composer. Swipe left to discard.",
@@ -5596,5 +5595,6 @@
   "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
   "1a1beecff68a6e61": "Verify Google account",
   "13b14784f8707ddd": "0 bytes",
-  "5286056f1e375e8c": "{minutes, plural, one {About {minutes} minute left} other {About {minutes} minutes left}}"
+  "5286056f1e375e8c": "{minutes, plural, one {About {minutes} minute left} other {About {minutes} minutes left}}",
+  "4aa6f8d0d5800dca": "{count, plural, one {Show {count} more settled thread} other {Show {count} more settled threads}}"
 }

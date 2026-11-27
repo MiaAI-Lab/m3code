@@ -4547,7 +4547,6 @@
   "8b34459f5f5a4d00": "Carregando",
   "fcaffe60c85338e2": "Não foi possível carregar threads mais antigas. Tentar novamente",
   "8294ecad72f828b4": "{count, plural, one {Mostrar mais ({count} concluída oculta)} other {Mostrar mais ({count} concluídas ocultas)}}",
-  "694e089caefce25f": "{count, plural, one {Mostrar mais {count} thread concluída} other {Mostrar mais {count} threads concluídas}}",
   "ece9e2869077cbb6": "Descartar {title}",
   "306a6f95ad9d52f7": "Não enviadas",
   "11276ab6c58b7a25": "Abre o rascunho no editor de nova tarefa. Deslize para a esquerda para descartar.",
@@ -5588,5 +5587,6 @@
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
   "1a1beecff68a6e61": "Verificar conta Google",
   "13b14784f8707ddd": "0 bytes",
-  "5286056f1e375e8c": "{minutes, plural, one {Cerca de {minutes} minuto restante} other {Cerca de {minutes} minutos restantes}}"
+  "5286056f1e375e8c": "{minutes, plural, one {Cerca de {minutes} minuto restante} other {Cerca de {minutes} minutos restantes}}",
+  "4aa6f8d0d5800dca": "{count, plural, one {Mostrar mais {count} thread concluída} other {Mostrar mais {count} threads concluídas}}"
 }

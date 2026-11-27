@@ -4532,7 +4532,6 @@
   "8b34459f5f5a4d00": "불러오는 중",
   "fcaffe60c85338e2": "이전 스레드를 불러올 수 없습니다. 다시 시도",
   "8294ecad72f828b4": "{count, plural, other {더 보기(정리됨 {count}개 숨김)}}",
-  "694e089caefce25f": "{count, plural, other {정리된 스레드 {count}개 더 보기}}",
   "ece9e2869077cbb6": "{title} 삭제",
   "306a6f95ad9d52f7": "보내지 않음",
   "11276ab6c58b7a25": "새 작업 입력창에서 초안을 엽니다. 삭제하려면 왼쪽으로 스와이프하세요.",
@@ -5574,5 +5573,6 @@
   "8d545d54c0a9e950": "에이전트가 실행하는 명령, 편집, 검색을 숨깁니다. 성공한 항목 숨기기는 실패를 남겨 둡니다. Zen은 최종 답변만 표시합니다. 승인, 질문, 오류는 항상 표시됩니다.",
   "1a1beecff68a6e61": "Google 계정 확인",
   "13b14784f8707ddd": "0바이트",
-  "5286056f1e375e8c": "{minutes, plural, other {약 {minutes}분 남음}}"
+  "5286056f1e375e8c": "{minutes, plural, other {약 {minutes}분 남음}}",
+  "4aa6f8d0d5800dca": "{count, plural, other {정리된 스레드 {count}개 더 보기}}"
 }

@@ -4536,7 +4536,6 @@
   "8b34459f5f5a4d00": "加载中",
   "fcaffe60c85338e2": "无法加载更早的会话，点击重试",
   "8294ecad72f828b4": "{count, plural, other {显示更多（已隐藏 {count} 个已收尾）}}",
-  "694e089caefce25f": "{count, plural, other {再显示 {count} 个已收尾的会话}}",
   "ece9e2869077cbb6": "丢弃 {title}",
   "306a6f95ad9d52f7": "未发送",
   "11276ab6c58b7a25": "在新任务输入框中打开草稿。向左滑动可丢弃。",
@@ -5578,5 +5577,6 @@
   "8d545d54c0a9e950": "隐藏智能体执行的命令、编辑和搜索。“隐藏成功的调用”仍保留失败项；“专注模式”仅显示最终回答。审批、提问和错误始终显示。",
   "1a1beecff68a6e61": "验证 Google 账户",
   "13b14784f8707ddd": "0 字节",
-  "5286056f1e375e8c": "{minutes, plural, other {大约还剩 {minutes} 分钟}}"
+  "5286056f1e375e8c": "{minutes, plural, other {大约还剩 {minutes} 分钟}}",
+  "4aa6f8d0d5800dca": "{count, plural, other {再显示 {count} 个已收尾的会话}}"
 }
