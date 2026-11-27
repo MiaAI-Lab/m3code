@@ -2279,7 +2279,6 @@
     }
   ],
   "17d363d5ff1f038f": "{seconds, plural, one {Noch etwa {seconds} Sekunde} other {Noch etwa {seconds} Sekunden}}",
-  "bc86d0e75a37411b": "{minutes, plural, one {Noch etwa {minutes} Minute} other {Noch etwa {minutes} Minuten}}",
   "2790780f2f29ae53": "Umgebungen werden geladen",
   "c75f05f51a13b5f9": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
   "cc82c3c58914458d": "Keine Umgebungen verbunden",
@@ -5594,5 +5593,6 @@
   "856812e7e1fc445e": "Tool-Aufrufe im Chat",
   "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
   "1a1beecff68a6e61": "Google-Konto bestätigen",
-  "13b14784f8707ddd": "0 Byte"
+  "13b14784f8707ddd": "0 Byte",
+  "5286056f1e375e8c": "{minutes, plural, one {Noch etwa {minutes} Minute} other {Noch etwa {minutes} Minuten}}"
 }

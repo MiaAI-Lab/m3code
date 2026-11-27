@@ -2279,7 +2279,6 @@
     }
   ],
   "17d363d5ff1f038f": "{seconds, plural, one {Environ {seconds} seconde restante} other {Environ {seconds} secondes restantes}}",
-  "bc86d0e75a37411b": "{minutes, plural, one {Environ {minutes} minute restante} other {Environ {minutes} minutes restantes}}",
   "2790780f2f29ae53": "Chargement des environnements",
   "c75f05f51a13b5f9": "Vérification des environnements enregistrés sur cet appareil.",
   "cc82c3c58914458d": "Aucun environnement connecté",
@@ -5588,5 +5587,6 @@
   "856812e7e1fc445e": "Appels d’outils dans la discussion",
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
   "1a1beecff68a6e61": "Vérifier le compte Google",
-  "13b14784f8707ddd": "0 octet"
+  "13b14784f8707ddd": "0 octet",
+  "5286056f1e375e8c": "{minutes, plural, one {Environ {minutes} minute restante} other {Environ {minutes} minutes restantes}}"
 }

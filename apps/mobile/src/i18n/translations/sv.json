@@ -2279,7 +2279,6 @@
     }
   ],
   "17d363d5ff1f038f": "{seconds, plural, one {Ungefär {seconds} sekund kvar} other {Ungefär {seconds} sekunder kvar}}",
-  "bc86d0e75a37411b": "{minutes, plural, one {Ungefär {minutes} minut kvar} other {Ungefär {minutes} minuter kvar}}",
   "2790780f2f29ae53": "Läser in miljöer",
   "c75f05f51a13b5f9": "Kontrollerar sparade miljöer på den här enheten.",
   "cc82c3c58914458d": "Inga miljöer anslutna",
@@ -5594,5 +5593,6 @@
   "856812e7e1fc445e": "Verktygsanrop i chatten",
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
   "1a1beecff68a6e61": "Verifiera Google-konto",
-  "13b14784f8707ddd": "0 byte"
+  "13b14784f8707ddd": "0 byte",
+  "5286056f1e375e8c": "{minutes, plural, one {Ungefär {minutes} minut kvar} other {Ungefär {minutes} minuter kvar}}"
 }

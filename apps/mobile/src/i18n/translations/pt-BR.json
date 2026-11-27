@@ -2279,7 +2279,6 @@
     }
   ],
   "17d363d5ff1f038f": "{seconds, plural, one {Cerca de {seconds} segundo restante} other {Cerca de {seconds} segundos restantes}}",
-  "bc86d0e75a37411b": "{minutes, plural, one {Cerca de {minutes} minuto restante} other {Cerca de {minutes} minutos restantes}}",
   "2790780f2f29ae53": "Carregando ambientes",
   "c75f05f51a13b5f9": "Verificando os ambientes salvos neste dispositivo.",
   "cc82c3c58914458d": "Nenhum ambiente conectado",
@@ -5588,5 +5587,6 @@
   "856812e7e1fc445e": "Chamadas de ferramentas no chat",
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
   "1a1beecff68a6e61": "Verificar conta Google",
-  "13b14784f8707ddd": "0 bytes"
+  "13b14784f8707ddd": "0 bytes",
+  "5286056f1e375e8c": "{minutes, plural, one {Cerca de {minutes} minuto restante} other {Cerca de {minutes} minutos restantes}}"
 }
