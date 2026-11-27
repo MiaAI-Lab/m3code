@@ -5693,5 +5693,8 @@
   "efbeb3993ee2c3f5": "Queued for {pool}",
   "0398ca6c1d24b92d": "queued, next in line",
   "0af6d5ffd5166214": "{count, plural, one {queued, {count} ahead} other {queued, {count} ahead}}",
-  "46d614fa7b4bf1e5": "Workflow runs"
+  "46d614fa7b4bf1e5": "Workflow runs",
+  "f6cf1627f4acc5ef": "Comment audience",
+  "eb1fd384ad5919dd": "Internal note",
+  "b45f0b467e9406d0": "Reply to customer"
 }

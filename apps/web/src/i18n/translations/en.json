@@ -13168,5 +13168,7 @@
   "efbeb3993ee2c3f5": "Queued for {pool}",
   "0398ca6c1d24b92d": "queued, next in line",
   "0af6d5ffd5166214": "{count, plural, one {queued, {count} ahead} other {queued, {count} ahead}}",
-  "49be26a27dcb30e5": "queued"
+  "49be26a27dcb30e5": "queued",
+  "eb1fd384ad5919dd": "Internal note",
+  "b45f0b467e9406d0": "Reply to customer"
 }

@@ -5685,5 +5685,8 @@
   "efbeb3993ee2c3f5": "En cola para {pool}",
   "0398ca6c1d24b92d": "en cola, el siguiente",
   "0af6d5ffd5166214": "{count, plural, one {en cola, {count} delante} other {en cola, {count} delante}}",
-  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo"
+  "46d614fa7b4bf1e5": "Ejecuciones de flujos de trabajo",
+  "f6cf1627f4acc5ef": "Visibilidad del comentario",
+  "eb1fd384ad5919dd": "Nota interna",
+  "b45f0b467e9406d0": "Responder al cliente"
 }
