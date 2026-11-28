@@ -3292,7 +3292,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "na komputerze, który otworzył tę stronę"]
+      "c": [
+        " ",
+        "na komputerze, który otworzył tę stronę"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3304,7 +3307,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· dostęp otrzymuje każdy, kto go uruchamia"]
+      "c": [
+        " ",
+        "· dostęp otrzymuje każdy, kto go uruchamia"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
@@ -13009,5 +13015,21 @@
   "f55c5e2d516fc269": "Nie rozpoczęto",
   "08b9f06856f3c309": "Jego procesor jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}}).",
   "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu",
-  "800966eb58181745": "Checking which languages the model supports…"
+  "800966eb58181745": "Checking which languages the model supports…",
+  "2d4b888d587a5b70": "Rysuj na {name}",
+  "cfa1fc62923d3d32": "Narzędzie rysowania",
+  "3b7a720d84d54cd5": "Rysuj odręcznie (D)",
+  "2f5782fab3b69ec0": "Rysuj",
+  "d921a0a1ba87a665": "Usuń linię (E)",
+  "449a265c477785b0": "Gumka",
+  "a8ed2dbdd7333ead": "Kolor linii",
+  "650afcc1cdb79840": "Kolor motywu",
+  "42102b61a3c388ad": "Nie udało się zapisać rysunku. Spróbuj ponownie lub anuluj.",
+  "e1abc4e22afc6c41": "Rysuj na obrazie",
+  "677fbda9e901b45e": "Czerwony",
+  "c23be241b9d249c9": "Pomarańczowy",
+  "c63d942911808821": "Zielony",
+  "75f923f6e3e41def": "Biały",
+  "04cabf0f2aa08368": "Czarny",
+  "a992afd4cdaa1317": "Anuluj rysowanie"
 }
