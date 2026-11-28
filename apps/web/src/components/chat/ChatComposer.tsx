@@ -2848,6 +2848,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const replyTo = composerDraft?.replyTo ?? null;
   const draftRunsLocally = composerRunsDraftLocally({
     text: prompt,
+    commandText: composerSendState.trimmedPrompt,
     holdsOnlyText:
       composerImages.length + composerFiles.length === 0 &&
       composerSendState.sendableTerminalContexts.length === 0 &&
