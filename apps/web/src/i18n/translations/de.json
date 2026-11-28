@@ -13165,5 +13165,13 @@
   "0af6d5ffd5166214": "{count, plural, one {wartet, {count} davor} other {wartet, {count} davor}}",
   "49be26a27dcb30e5": "gewartet",
   "eb1fd384ad5919dd": "Interne Notiz",
-  "b45f0b467e9406d0": "Dem Kunden antworten"
+  "b45f0b467e9406d0": "Dem Kunden antworten",
+  "5603f949e77925d5": "Tunnel verbunden. Gib diese URL einem gehosteten Agenten, z. B. ChatGPT: {url}",
+  "93a6d008cde82198": "T3 Connect ist derzeit nicht erreichbar. Ein gehosteter Agent kann diese URL verwenden, sobald der Tunnel wieder funktioniert: {url}",
+  "79e3840f1ef8741e": "Gib diese URL einem gehosteten Agenten, z. B. ChatGPT: {url}",
+  "1d5f687593c4e8ed": "Gib diese URL einem Agenten, der auf diesem Rechner läuft: {url}",
+  "3db385bf17d8f48e": "Gib diese URL einem Agenten, der diese Umgebung erreichen kann: {url}",
+  "ffd3cdd328e21c9d": "Kopieren",
+  "b96de95f92a8eeeb": "MCP-URL",
+  "c0ca4e817099761e": "externe Agenten chatgpt claude codex gehostet Bot oauth Server Adresse kopieren"
 }

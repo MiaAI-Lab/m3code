@@ -13180,5 +13180,13 @@
   "0af6d5ffd5166214": "{count, plural, other {排队中，前面还有 {count} 个}}",
   "49be26a27dcb30e5": "已排队",
   "eb1fd384ad5919dd": "内部备注",
-  "b45f0b467e9406d0": "回复客户"
+  "b45f0b467e9406d0": "回复客户",
+  "5603f949e77925d5": "隧道已连接。请将此 URL 提供给 ChatGPT 等托管代理：{url}",
+  "93a6d008cde82198": "T3 Connect 目前无法访问。隧道恢复后，托管代理即可使用此 URL：{url}",
+  "79e3840f1ef8741e": "请将此 URL 提供给 ChatGPT 等托管代理：{url}",
+  "1d5f687593c4e8ed": "请将此 URL 提供给在本机上运行的代理：{url}",
+  "3db385bf17d8f48e": "请将此 URL 提供给能够访问此环境的代理：{url}",
+  "ffd3cdd328e21c9d": "复制",
+  "b96de95f92a8eeeb": "MCP URL",
+  "c0ca4e817099761e": "外部 代理 chatgpt claude codex 托管 机器人 oauth 服务器 地址 复制"
 }
