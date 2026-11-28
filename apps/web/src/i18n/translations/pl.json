@@ -3282,7 +3282,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "na komputerze, który otworzył tę stronę"]
+      "c": [
+        " ",
+        "na komputerze, który otworzył tę stronę"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3294,7 +3297,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· dostęp otrzymuje każdy, kto go uruchamia"]
+      "c": [
+        " ",
+        "· dostęp otrzymuje każdy, kto go uruchamia"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
@@ -12973,5 +12979,11 @@
   "27d76249d09eb69f": "Przewodnik przeglądu gotowy",
   "faa3bb26abb39c93": "Przewodnik przeglądu nie powiódł się",
   "b7df38b7d8792d78": "Otwórz przewodnik",
-  "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu"
+  "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu",
+  "2461bdd8e58e0a72": "Środowisk T3 Connect nie można tutaj zmienić nazwy.",
+  "97b2dbeab0530a77": "Nie udało się zmienić nazwy środowiska",
+  "dbb0d030f5ddf24d": "Etykieta nie została zapisana.",
+  "7a5b4572ef7aeae7": "Zmień nazwę środowiska",
+  "12213bee093a9859": "Etykieta",
+  "a7f525695195f5b3": "Zmień nazwę…"
 }

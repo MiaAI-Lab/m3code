@@ -12991,5 +12991,11 @@
   "b7c07326bcac9d32": "Collapse tasks, {done} of {total} completed",
   "137bf11a29363d75": "Expand tasks, {done} of {total} completed",
   "09735b0e3ab4e5b2": "Agent tasks",
-  "d454bfdeea6f1129": "Vorschau öffnen"
+  "d454bfdeea6f1129": "Vorschau öffnen",
+  "2461bdd8e58e0a72": "T3 Connect-Umgebungen können hier nicht umbenannt werden.",
+  "97b2dbeab0530a77": "Umgebung konnte nicht umbenannt werden",
+  "dbb0d030f5ddf24d": "Die Bezeichnung wurde nicht gespeichert.",
+  "7a5b4572ef7aeae7": "Umgebung umbenennen",
+  "12213bee093a9859": "Bezeichnung",
+  "a7f525695195f5b3": "Umbenennen…"
 }
