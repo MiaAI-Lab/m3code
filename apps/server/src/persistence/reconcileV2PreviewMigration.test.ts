@@ -101,6 +101,7 @@ describe("V2 preview upgrade", () => {
         [117, "WorkflowMailSender"],
         [141, "WorkflowPools"],
         [119, "WorkflowRunSubject"],
+        [143, "PeerLinkReachabilityErrors"],
       ]);
       assert.deepStrictEqual(yield* runMigrations(), []);
       assert.deepStrictEqual(yield* sql`SELECT * FROM orchestration_v2_legacy_imports`, imports);
@@ -245,6 +246,7 @@ describe("V2 preview upgrade", () => {
         [117, "WorkflowMailSender"],
         [141, "WorkflowPools"],
         [119, "WorkflowRunSubject"],
+        [143, "PeerLinkReachabilityErrors"],
       ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
