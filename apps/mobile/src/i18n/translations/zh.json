@@ -5581,5 +5581,7 @@
   "13b14784f8707ddd": "0 字节",
   "5286056f1e375e8c": "{minutes, plural, other {大约还剩 {minutes} 分钟}}",
   "4aa6f8d0d5800dca": "{count, plural, other {再显示 {count} 个已收尾的会话}}",
-  "15e5597f8f93ce12": "{start} 至 {end}"
+  "15e5597f8f93ce12": "{start} 至 {end}",
+  "a71afe1099a59acd": "置顶",
+  "2d3005e2cd158d2d": "置顶项目"
 }

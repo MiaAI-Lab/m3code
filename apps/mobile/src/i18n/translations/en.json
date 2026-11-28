@@ -5599,5 +5599,7 @@
   "13b14784f8707ddd": "0 bytes",
   "5286056f1e375e8c": "{minutes, plural, one {About {minutes} minute left} other {About {minutes} minutes left}}",
   "4aa6f8d0d5800dca": "{count, plural, one {Show {count} more settled thread} other {Show {count} more settled threads}}",
-  "15e5597f8f93ce12": "{start} to {end}"
+  "15e5597f8f93ce12": "{start} to {end}",
+  "a71afe1099a59acd": "pin",
+  "2d3005e2cd158d2d": "pinned projects"
 }

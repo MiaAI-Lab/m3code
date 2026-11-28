@@ -5597,5 +5597,7 @@
   "13b14784f8707ddd": "0 Byte",
   "5286056f1e375e8c": "{minutes, plural, one {Noch etwa {minutes} Minute} other {Noch etwa {minutes} Minuten}}",
   "4aa6f8d0d5800dca": "{count, plural, one {{count} weiteren erledigten Thread anzeigen} other {{count} weitere erledigte Threads anzeigen}}",
-  "15e5597f8f93ce12": "{start} bis {end}"
+  "15e5597f8f93ce12": "{start} bis {end}",
+  "a71afe1099a59acd": "anheften",
+  "2d3005e2cd158d2d": "angeheftete projekte"
 }

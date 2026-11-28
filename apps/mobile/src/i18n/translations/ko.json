@@ -5577,5 +5577,7 @@
   "13b14784f8707ddd": "0바이트",
   "5286056f1e375e8c": "{minutes, plural, other {약 {minutes}분 남음}}",
   "4aa6f8d0d5800dca": "{count, plural, other {정리된 스레드 {count}개 더 보기}}",
-  "15e5597f8f93ce12": "{start}~{end}"
+  "15e5597f8f93ce12": "{start}~{end}",
+  "a71afe1099a59acd": "고정",
+  "2d3005e2cd158d2d": "고정된 프로젝트"
 }

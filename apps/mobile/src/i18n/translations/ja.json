@@ -5571,5 +5571,7 @@
   "13b14784f8707ddd": "0 バイト",
   "5286056f1e375e8c": "{minutes, plural, other {残り約 {minutes} 分}}",
   "4aa6f8d0d5800dca": "{count, plural, other {対応済みのスレッドをさらに {count} 件表示}}",
-  "15e5597f8f93ce12": "{start}〜{end}"
+  "15e5597f8f93ce12": "{start}〜{end}",
+  "a71afe1099a59acd": "ピン留め",
+  "2d3005e2cd158d2d": "ピン留めしたプロジェクト"
 }
