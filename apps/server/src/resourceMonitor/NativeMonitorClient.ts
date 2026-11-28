@@ -47,6 +47,7 @@ const CONSTRAINED_SAMPLE_INTERVAL_MS = 15_000;
 const HANDSHAKE_TIMEOUT = Duration.seconds(5);
 const SAMPLE_REQUEST_TIMEOUT = Duration.seconds(5);
 const PROCESS_TABLE_REQUEST_TIMEOUT = Duration.seconds(5);
+const MEMORY_PRESSURE_REQUEST_TIMEOUT = Duration.seconds(1);
 const HISTORY_REQUEST_TIMEOUT = Duration.seconds(15);
 const INITIAL_RESTART_DELAY = Duration.millis(500);
 const MAX_RESTART_DELAY = Duration.seconds(10);
@@ -79,7 +80,7 @@ export class NativeMonitorHandshakeTimedOut extends Schema.TaggedError<NativeMon
 class NativeMonitorRequestTimedOut extends Schema.TaggedError<NativeMonitorRequestTimedOut>()(
   "NativeMonitorRequestTimedOut",
   {
-    operation: Schema.Literals(["processTable", "readHistory", "sampleNow"]),
+    operation: Schema.Literals(["memoryPressure", "processTable", "readHistory", "sampleNow"]),
     timeoutMs: Schema.Number,
   },
 ) {
@@ -203,6 +204,8 @@ export class NativeMonitorClient extends Context.Service<
       ReadonlyArray<ResourceMonitorProcessTableEntry>,
       NativeMonitorClientError
     >;
+    /** macOS pressure level (1, 2 or 4), or null where the sidecar cannot read it. */
+    readonly memoryPressureLevel: Effect.Effect<number | null, NativeMonitorClientError>;
     readonly retry: Effect.Effect<boolean>;
     readonly health: Effect.Effect<NativeMonitorClientHealth>;
     readonly subscribeHealth: Effect.Effect<
@@ -420,6 +423,9 @@ export const make = Effect.fn("resourceMonitor.nativeMonitorClient.make")(functi
       Deferred.Deferred<ReadonlyArray<ResourceMonitorProcessTableEntry>, NativeMonitorClientError>
     >(),
   );
+  const pendingPressureLevels = yield* Ref.make(
+    new Map<string, Deferred.Deferred<number | null, NativeMonitorClientError>>(),
+  );
   const pendingHistories = yield* Ref.make(new Map<string, PendingHistoryRequest>());
   const snapshots = yield* PubSub.sliding<NativeMonitorSnapshot>(8);
   const healthChanges = yield* PubSub.sliding<NativeMonitorClientHealth>(4);
@@ -439,11 +445,15 @@ export const make = Effect.fn("resourceMonitor.nativeMonitorClient.make")(functi
   ) {
     const samples = yield* Ref.getAndSet(pendingSamples, new Map());
     const processTables = yield* Ref.getAndSet(pendingProcessTables, new Map());
+    const pressureLevels = yield* Ref.getAndSet(pendingPressureLevels, new Map());
     const histories = yield* Ref.getAndSet(pendingHistories, new Map());
     yield* Effect.forEach(samples.values(), (deferred) => Deferred.fail(deferred, error), {
       discard: true,
     });
     yield* Effect.forEach(processTables.values(), (deferred) => Deferred.fail(deferred, error), {
+      discard: true,
+    });
+    yield* Effect.forEach(pressureLevels.values(), (deferred) => Deferred.fail(deferred, error), {
       discard: true,
     });
     yield* Effect.forEach(histories.values(), (request) => Deferred.fail(request.deferred, error), {
@@ -535,6 +545,21 @@ export const make = Effect.fn("resourceMonitor.nativeMonitorClient.make")(functi
             Option.match({
               onNone: () => Effect.void,
               onSome: (deferred) => Deferred.succeed(deferred, event.processes),
+            }),
+          ),
+          Effect.asVoid,
+        );
+      case "memoryPressure":
+        return Ref.modify(pendingPressureLevels, (pending) => {
+          const next = new Map(pending);
+          const deferred = next.get(event.requestId);
+          next.delete(event.requestId);
+          return [Option.fromUndefinedOr(deferred), next] as const;
+        }).pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () => Effect.void,
+              onSome: (deferred) => Deferred.succeed(deferred, event.level),
             }),
           ),
           Effect.asVoid,
@@ -1043,6 +1068,53 @@ export const make = Effect.fn("resourceMonitor.nativeMonitorClient.make")(functi
     );
   });
 
+  const memoryPressureLevel: NativeMonitorClient["Service"]["memoryPressureLevel"] = Effect.gen(
+    function* () {
+      const current = yield* Ref.get(state);
+      if (!canCommandNativeMonitorSidecar(current.status, Option.isSome(current.handle))) {
+        return yield* new NativeMonitorUnavailable({
+          reason: Option.getOrElse(current.lastError, () => "sidecar is not running"),
+        });
+      }
+      const requestId = yield* random
+        .uuidV4()
+        .pipe(
+          Effect.mapError(
+            (cause) => new NativeMonitorCommandFailed({ operation: "createRequestId", cause }),
+          ),
+        );
+      const deferred = yield* Deferred.make<number | null, NativeMonitorClientError>();
+      yield* Ref.update(pendingPressureLevels, (pending) =>
+        new Map(pending).set(requestId, deferred),
+      );
+      // The timeout covers the write too: another command can hold the pipe under backpressure.
+      return yield* writeCommand(Option.getOrThrow(current.handle), {
+        version: RESOURCE_MONITOR_PROTOCOL_VERSION,
+        type: "memoryPressure",
+        requestId,
+      }).pipe(
+        Effect.andThen(Deferred.await(deferred)),
+        Effect.timeoutOrElse({
+          duration: MEMORY_PRESSURE_REQUEST_TIMEOUT,
+          orElse: () =>
+            Effect.fail(
+              new NativeMonitorRequestTimedOut({
+                operation: "memoryPressure",
+                timeoutMs: Duration.toMillis(MEMORY_PRESSURE_REQUEST_TIMEOUT),
+              }),
+            ),
+        }),
+        Effect.ensuring(
+          Ref.update(pendingPressureLevels, (pending) => {
+            const next = new Map(pending);
+            next.delete(requestId);
+            return next;
+          }),
+        ),
+      );
+    },
+  );
+
   const health = currentHealth;
 
   return NativeMonitorClient.of({
@@ -1066,6 +1138,7 @@ export const make = Effect.fn("resourceMonitor.nativeMonitorClient.make")(functi
     sampleNow,
     processTable: processTable(false),
     processIdentities: processTable(true),
+    memoryPressureLevel,
     retry: Ref.get(state).pipe(
       Effect.flatMap((current) =>
         !canRequestNativeMonitorRetry(current.status, Option.isSome(current.handle))
@@ -1129,6 +1202,7 @@ export const layerTest = (
           reason: "No resource monitor process table was configured for this test.",
         }),
       ),
+      memoryPressureLevel: Effect.succeed(null),
       retry: Effect.succeed(false),
       health,
       subscribeHealth:

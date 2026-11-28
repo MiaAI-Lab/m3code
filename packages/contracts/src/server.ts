@@ -27,11 +27,8 @@ import { ManagedPolicySummary } from "./managedPolicy.ts";
 import { ModelCapabilities, ProviderOptionDescriptor } from "./model.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
 import { InferenceServerId, InferenceServerSnapshot } from "./inference.ts";
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ProviderInstanceInference,
-} from "./providerInstance.ts";
+import { ProviderDriverKind, ProviderInstanceId, ProviderInstanceInference } from "./providerInstance.ts";
+import { HostPressure } from "./resourceMonitor.ts";
 import { ServerProviderUsageLimits, UsageLimitSourceSnapshots } from "./providerUsageLimits.ts";
 import { ServerSettings } from "./settings.ts";
 import { DesktopUpdateChannelSchema } from "./ipc.ts";
@@ -717,6 +714,8 @@ export const ServerConfig = Schema.Struct({
   environmentThemes: Schema.optional(Schema.Array(EnvironmentTheme)),
   /** Stream-only and opt-in; the source stream emits the current set on subscribe. */
   usageLimitSources: Schema.optional(UsageLimitSourceSnapshots),
+  /** Stream-only and opt-in, like `usageLimitSources`; absent while there is none. */
+  hostPressure: Schema.optional(HostPressure),
 });
 export type ServerConfig = typeof ServerConfig.Type;
 
@@ -854,6 +853,14 @@ export const ServerConfigStreamUsageLimitSourcesUpdatedEvent = Schema.Struct({
 export type ServerConfigStreamUsageLimitSourcesUpdatedEvent =
   typeof ServerConfigStreamUsageLimitSourcesUpdatedEvent.Type;
 
+export const ServerConfigStreamHostPressureUpdatedEvent = Schema.Struct({
+  version: Schema.Literal(1),
+  type: Schema.Literal("hostPressureUpdated"),
+  payload: HostPressure,
+});
+export type ServerConfigStreamHostPressureUpdatedEvent =
+  typeof ServerConfigStreamHostPressureUpdatedEvent.Type;
+
 export const ServerConfigStreamEvent = Schema.Union([
   ServerConfigStreamSnapshotEvent,
   ServerConfigStreamKeybindingsUpdatedEvent,
@@ -862,6 +869,7 @@ export const ServerConfigStreamEvent = Schema.Union([
   ServerConfigStreamSettingsUpdatedEvent,
   ServerConfigStreamEnvironmentThemesUpdatedEvent,
   ServerConfigStreamUsageLimitSourcesUpdatedEvent,
+  ServerConfigStreamHostPressureUpdatedEvent,
 ]);
 export type ServerConfigStreamEvent = typeof ServerConfigStreamEvent.Type;
 

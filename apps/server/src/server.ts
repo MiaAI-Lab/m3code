@@ -347,7 +347,7 @@ const layerUsage = UsageService.layer.pipe(
 );
 
 const layerResourceDiagnostics = Layer.mergeAll(
-  HostResources.layer,
+  HostResources.layer.pipe(Layer.provide(layerNativeMonitor)),
   layerResourceMonitor,
   ProcessDiagnostics.layer.pipe(Layer.provide(layerResourceMonitor)),
   ProcessResourceMonitor.layer.pipe(Layer.provide(layerResourceMonitor)),
