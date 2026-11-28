@@ -1042,12 +1042,16 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "diagnostics",
     title: msg("Diagnostics"),
     to: "/settings/maintenance",
-    searchTerms: [msg("logs processes resource history failures cpu memory")],
+    searchTerms: [
+      msg("logs processes resource history failures cpu memory"),
+      msg("Live Processes"),
+    ],
   },
   {
     id: "open-source-licenses",
     title: msg("Open source licenses"),
     to: "/settings/about",
+    searchTerms: [msg("Third-party notices")],
   },
   {
     id: "uninstall-app",
