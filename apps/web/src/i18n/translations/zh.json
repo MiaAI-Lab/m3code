@@ -13004,5 +13004,11 @@
   "3ee98da81538c6de": "无法播放朗读音频。",
   "95435f0b59cb2193": "音频预览",
   "5807c08e225c6b3d": "下载",
-  "0d50b5bfe7151ece": "无法下载文件"
+  "0d50b5bfe7151ece": "无法下载文件",
+  "7342bfc328008926": "Running",
+  "fae3639874428042": "Tasks",
+  "291bc7eb04e08b2e": "All done",
+  "b7c07326bcac9d32": "Collapse tasks, {done} of {total} completed",
+  "137bf11a29363d75": "Expand tasks, {done} of {total} completed",
+  "09735b0e3ab4e5b2": "Agent tasks"
 }

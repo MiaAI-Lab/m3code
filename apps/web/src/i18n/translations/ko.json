@@ -12931,5 +12931,11 @@
   "3ee98da81538c6de": "낭독을 재생할 수 없습니다.",
   "95435f0b59cb2193": "오디오 미리보기",
   "5807c08e225c6b3d": "다운로드",
-  "0d50b5bfe7151ece": "파일을 다운로드할 수 없습니다"
+  "0d50b5bfe7151ece": "파일을 다운로드할 수 없습니다",
+  "7342bfc328008926": "Running",
+  "fae3639874428042": "Tasks",
+  "291bc7eb04e08b2e": "All done",
+  "b7c07326bcac9d32": "Collapse tasks, {done} of {total} completed",
+  "137bf11a29363d75": "Expand tasks, {done} of {total} completed",
+  "09735b0e3ab4e5b2": "Agent tasks"
 }
