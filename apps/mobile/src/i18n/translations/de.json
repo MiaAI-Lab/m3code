@@ -5695,5 +5695,18 @@
   "46d614fa7b4bf1e5": "Workflow-Ausführungen",
   "f6cf1627f4acc5ef": "Sichtbarkeit des Kommentars",
   "eb1fd384ad5919dd": "Interne Notiz",
-  "b45f0b467e9406d0": "Dem Kunden antworten"
+  "b45f0b467e9406d0": "Dem Kunden antworten",
+  "7c0dd5a5a1cd0f95": "Du kannst das für jeden Agenten in den Web- oder Desktop-Einstellungen unter Anbieter ändern.",
+  "a5120a92dce4546a": "Nicht erlauben",
+  "77bc7873d636e9b6": "Erlauben",
+  "b1407315384f1c1b": "Nutzungszugriff konnte nicht gespeichert werden",
+  "175fd48b1f788f46": "Erlaube den Nutzungszugriff, um die Limits dieses Agenten anzuzeigen.",
+  "e374560884a7e12b": "{environment} · {detail}",
+  "04ce6b74fccf8b83": "Agenten-Nutzung anzeigen?",
+  "0f599478d23d645d": "T3 Code liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
+  "0ef08693f1224444": "Sitzungsverlauf und Anmeldung",
+  "bb9866823586b67a": "Nutzungsdatenbank und Go-Schlüssel",
+  "8380d6f1828fe191": "Gesprächsverlauf",
+  "1f2036cf25caaf16": "Kontonutzung von Cursor",
+  "51aa7700c1f967d2": "Sitzungsverlauf"
 }
