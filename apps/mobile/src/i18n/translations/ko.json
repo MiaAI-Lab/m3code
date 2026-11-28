@@ -5576,5 +5576,6 @@
   "1a1beecff68a6e61": "Google 계정 확인",
   "13b14784f8707ddd": "0바이트",
   "5286056f1e375e8c": "{minutes, plural, other {약 {minutes}분 남음}}",
-  "4aa6f8d0d5800dca": "{count, plural, other {정리된 스레드 {count}개 더 보기}}"
+  "4aa6f8d0d5800dca": "{count, plural, other {정리된 스레드 {count}개 더 보기}}",
+  "15e5597f8f93ce12": "{start}~{end}"
 }

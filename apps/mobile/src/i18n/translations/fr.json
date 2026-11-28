@@ -5590,5 +5590,6 @@
   "1a1beecff68a6e61": "Vérifier le compte Google",
   "13b14784f8707ddd": "0 octet",
   "5286056f1e375e8c": "{minutes, plural, one {Environ {minutes} minute restante} other {Environ {minutes} minutes restantes}}",
-  "4aa6f8d0d5800dca": "{count, plural, one {Afficher {count} autre fil clos} other {Afficher {count} autres fils clos}}"
+  "4aa6f8d0d5800dca": "{count, plural, one {Afficher {count} autre fil clos} other {Afficher {count} autres fils clos}}",
+  "15e5597f8f93ce12": "{start} à {end}"
 }

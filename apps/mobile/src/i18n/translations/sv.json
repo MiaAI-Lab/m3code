@@ -5596,5 +5596,6 @@
   "1a1beecff68a6e61": "Verifiera Google-konto",
   "13b14784f8707ddd": "0 byte",
   "5286056f1e375e8c": "{minutes, plural, one {Ungefär {minutes} minut kvar} other {Ungefär {minutes} minuter kvar}}",
-  "4aa6f8d0d5800dca": "{count, plural, one {Visa {count} klar tråd till} other {Visa {count} klara trådar till}}"
+  "4aa6f8d0d5800dca": "{count, plural, one {Visa {count} klar tråd till} other {Visa {count} klara trådar till}}",
+  "15e5597f8f93ce12": "{start} till {end}"
 }
