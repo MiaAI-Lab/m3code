@@ -2858,7 +2858,7 @@
   "385ba70d2783260b": "#{number}을(를) {kind, select, squash {스쿼시} merge {병합} rebase {리베이스} fastForward {빨리 감기} other {{method}}} 방식으로 {branch}에 병합합니다.",
   "86522c53dd8e09d1": "작업 중…",
   "f33696668b3a710f": "병합하려면 다시 연결",
-  "856d33dd50059360": "{count, plural, other {{label}, '#'{number}까지 스택 레이어 {count}개}}",
+  "d686b4f94fa6c0cd": "{count, plural, other {{label}, '#'{number}까지 스택 레이어 {count}개}}",
   "824af344a2f36c1b": "병합 옵션",
   "e1c256405d49078b": "스택 조회 다시 시도",
   "8a764f8701428728": "풀 리퀘스트 세부 정보 불러오는 중",
