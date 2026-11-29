@@ -1879,6 +1879,7 @@ export default function FilePreviewPanel({
                 key={relativePath}
                 name={relativePath}
                 text={file.data.contents}
+                truncated={file.data.truncated}
                 delimiter={tableDelimiter}
               />
             ) : file.data.truncated ||
