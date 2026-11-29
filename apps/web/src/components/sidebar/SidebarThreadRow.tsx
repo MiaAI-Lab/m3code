@@ -1354,6 +1354,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const pinButton =
     !props.isPinned && props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
       <SharedTooltipTrigger
+        holdPositionOnExit
         render={
           <button
             type="button"
@@ -1462,6 +1463,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : topStatus ? (
     isWokeStatus ? (
       <SharedTooltipTrigger
+        holdPositionOnExit
         render={
           <button
             type="button"
@@ -1783,6 +1785,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     </span>
                   ) : (inFolder ? isWokeStatus : isWoke) ? (
                     <SharedTooltipTrigger
+                      holdPositionOnExit
                       render={
                         <button
                           type="button"
