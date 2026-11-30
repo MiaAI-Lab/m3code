@@ -5173,7 +5173,6 @@
   "ea4beda46b22b8b0": "Tokens traités",
   "212d974007cacf3f": "* si facturé au tarif API complet",
   "45340a7dc1f89d51": "{count, plural, one {Sur {sessions} session} other {Sur {sessions} sessions}}",
-  "2a57181a9d128463": "{share} du coût · {tokens} tokens",
   "d8a6a99fbdda0d3e": "{share} des tokens · {cost}",
   "19a3f4f2ba09e787": "Totaux",
   "fcc03ac164ca00af": "{tokens} par heure active",
@@ -5818,5 +5817,7 @@
   "a0e0e2640219f1b0": "Choisir un projet",
   "47d674b1232b75b5": "{count, plural, =1 {Pull requests recherchées} other {Recherche de pull requests effectuée {count} fois}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentative de recherche de pull requests} other {{count} tentatives de recherche de pull requests}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
+  "1f72a25fddc7ab59": "{share} du coût · {tokens} {n, plural, one {token} other {tokens}}",
+  "dcd7939cdfa2b1d1": "aucun tarif connu · {tokens} {n, plural, one {token} other {tokens}}"
 }

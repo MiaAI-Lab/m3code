@@ -5179,7 +5179,6 @@
   "ea4beda46b22b8b0": "Bearbetade token",
   "212d974007cacf3f": "* om det debiterades till fullt API-pris",
   "45340a7dc1f89d51": "{count, plural, one {Över {sessions} session} other {Över {sessions} sessioner}}",
-  "2a57181a9d128463": "{share} av kostnaden · {tokens} token",
   "d8a6a99fbdda0d3e": "{share} av token · {cost}",
   "19a3f4f2ba09e787": "Totalt",
   "fcc03ac164ca00af": "{tokens} per aktiv timme",
@@ -5824,5 +5823,7 @@
   "a0e0e2640219f1b0": "Välj ett projekt",
   "47d674b1232b75b5": "{count, plural, =1 {Sökte efter pull requests} other {Sökte efter pull requests {count} gånger}}",
   "bd9130b2a7ca2500": "{count, plural, =1 {Försökte söka efter pull requests} other {Försökte söka efter pull requests {count} gånger}}",
-  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}"
+  "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}",
+  "1f72a25fddc7ab59": "{share} av kostnaden · {tokens} token",
+  "dcd7939cdfa2b1d1": "inga kända priser · {tokens} token"
 }
