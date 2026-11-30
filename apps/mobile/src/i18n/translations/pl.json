@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "To urządzenie czeka na zatwierdzenie na hoście.",
   "94c2caab0a9d17a6": "Środowisko nie mogło autoryzować połączenia.",
   "d084f7f88e5bf041": "{host} zawiśł na {seconds} s",
-  "ca97b6934f016952": "Jego CPU jest przeciążony (obciążenie {load} na {cpuCount} rdzeni).",
   "7a93e62dd0545302": "M3 Code na {host} był zbyt zajęty, żeby odpowiedzieć.",
   "5c5941732d5dfac6": "Dane parowania są nieprawidłowe.",
   "b8ca23ad7dda376e": "Ten adres prowadzi do {host}, innej maszyny. Dodaj go jako osobne środowisko.",
@@ -5596,5 +5595,6 @@
   "3328503592789bed": "Zen",
   "856812e7e1fc445e": "Wywołania narzędzi na czacie",
   "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
-  "2461bdd8e58e0a72": "Środowisk T3 Connect nie można tutaj zmienić nazwy."
+  "2461bdd8e58e0a72": "Środowisk T3 Connect nie można tutaj zmienić nazwy.",
+  "08b9f06856f3c309": "Jego CPU jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}})."
 }

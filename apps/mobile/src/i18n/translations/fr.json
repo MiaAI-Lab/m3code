@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "Cet appareil attend une approbation sur l’hôte.",
   "94c2caab0a9d17a6": "L’environnement n’a pas pu autoriser la connexion.",
   "d084f7f88e5bf041": "{host} a été figé pendant {seconds} s",
-  "ca97b6934f016952": "Son processeur est surchargé (charge {load} sur {cpuCount} cœurs).",
   "7a93e62dd0545302": "M3 Code on {host} was too busy to answer.",
   "5c5941732d5dfac6": "Les informations d’appairage ne sont pas valides.",
   "b8ca23ad7dda376e": "Cette adresse mène à {host}, une autre machine. Ajoutez-la plutôt comme environnement distinct.",
@@ -5601,5 +5600,6 @@
   "bd2cfcb7be24cd38": "Les fichiers consultés sont masqués dans cette revue.",
   "6ae1484aa5bd2bc8": "Afficher les fichiers consultés",
   "15db3431c35d4927": "{count, plural, one {{count} consulté masqué} other {{count} consultés masqués}}",
-  "2461bdd8e58e0a72": "Les environnements T3 Connect ne peuvent pas être renommés ici."
+  "2461bdd8e58e0a72": "Les environnements T3 Connect ne peuvent pas être renommés ici.",
+  "08b9f06856f3c309": "Son processeur est surchargé (charge {load} sur {cpuCount, plural, one {{cpuCount} cœur} other {{cpuCount} cœurs}})."
 }

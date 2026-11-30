@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "Este dispositivo está aguardando aprovação no host.",
   "94c2caab0a9d17a6": "O ambiente não conseguiu autorizar a conexão.",
   "d084f7f88e5bf041": "{host} travou por {seconds}s",
-  "ca97b6934f016952": "A CPU está sobrecarregada (carga {load} em {cpuCount} núcleos).",
   "7a93e62dd0545302": "M3 Code on {host} was too busy to answer.",
   "5c5941732d5dfac6": "Os detalhes de pareamento são inválidos.",
   "b8ca23ad7dda376e": "Esse endereço leva a {host}, outra máquina. Adicione-a como um ambiente próprio.",
@@ -5601,5 +5600,6 @@
   "bd2cfcb7be24cd38": "Os arquivos vistos estão ocultos nesta revisão.",
   "6ae1484aa5bd2bc8": "Mostrar arquivos vistos",
   "15db3431c35d4927": "{count, plural, one {{count} visto oculto} other {{count} vistos ocultos}}",
-  "2461bdd8e58e0a72": "Ambientes do T3 Connect não podem ser renomeados aqui."
+  "2461bdd8e58e0a72": "Ambientes do T3 Connect não podem ser renomeados aqui.",
+  "08b9f06856f3c309": "A CPU está sobrecarregada (carga {load} em {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}})."
 }

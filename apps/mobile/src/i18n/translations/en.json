@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "This device is waiting for approval on the host.",
   "94c2caab0a9d17a6": "The environment could not authorize the connection.",
   "d084f7f88e5bf041": "{host} froze for {seconds}s",
-  "ca97b6934f016952": "Its CPU is overloaded (load {load} on {cpuCount} cores).",
   "7a93e62dd0545302": "M3 Code on {host} was too busy to answer.",
   "5c5941732d5dfac6": "The pairing details are invalid.",
   "b8ca23ad7dda376e": "That address reaches {host}, a different machine. Add it as its own environment instead.",
@@ -5609,5 +5608,6 @@
   "bd2cfcb7be24cd38": "Viewed files are hidden from this review.",
   "6ae1484aa5bd2bc8": "Show viewed files",
   "15db3431c35d4927": "{count, plural, one {{count} viewed hidden} other {{count} viewed hidden}}",
-  "2461bdd8e58e0a72": "T3 Connect environments cannot be renamed here."
+  "2461bdd8e58e0a72": "T3 Connect environments cannot be renamed here.",
+  "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}})."
 }

@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "Dieses Gerät wartet auf die Genehmigung auf dem Host.",
   "94c2caab0a9d17a6": "Die Umgebung konnte die Verbindung nicht autorisieren.",
   "d084f7f88e5bf041": "{host} war {seconds} s lang eingefroren",
-  "ca97b6934f016952": "Die CPU ist überlastet (Last {load} auf {cpuCount} Kernen).",
   "7a93e62dd0545302": "M3 Code on {host} was too busy to answer.",
   "5c5941732d5dfac6": "Die Kopplungsdaten sind ungültig.",
   "b8ca23ad7dda376e": "Diese Adresse führt zu {host}, einem anderen Rechner. Füge sie stattdessen als eigene Umgebung hinzu.",
@@ -5607,5 +5606,6 @@
   "bd2cfcb7be24cd38": "Angesehene Dateien sind in diesem Review ausgeblendet.",
   "6ae1484aa5bd2bc8": "Angesehene Dateien anzeigen",
   "15db3431c35d4927": "{count, plural, one {{count} angesehene ausgeblendet} other {{count} angesehene ausgeblendet}}",
-  "2461bdd8e58e0a72": "T3 Connect-Umgebungen können hier nicht umbenannt werden."
+  "2461bdd8e58e0a72": "T3 Connect-Umgebungen können hier nicht umbenannt werden.",
+  "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}})."
 }

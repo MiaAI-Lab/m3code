@@ -486,7 +486,6 @@
   "f5bf314f4bd18441": "此设备正在等待主机批准。",
   "94c2caab0a9d17a6": "环境无法授权此连接。",
   "d084f7f88e5bf041": "{host} 卡顿了 {seconds} 秒",
-  "ca97b6934f016952": "其 CPU 过载（{cpuCount} 核负载 {load}）。",
   "7a93e62dd0545302": "M3 Code on {host} was too busy to answer.",
   "5c5941732d5dfac6": "配对信息无效。",
   "b8ca23ad7dda376e": "该地址指向另一台机器 {host}。请将其添加为独立环境。",
@@ -5591,5 +5590,6 @@
   "bd2cfcb7be24cd38": "已查看的文件已在此审查中隐藏。",
   "6ae1484aa5bd2bc8": "显示已查看的文件",
   "15db3431c35d4927": "{count, plural, other {已隐藏 {count} 个已查看}}",
-  "2461bdd8e58e0a72": "无法在此处重命名 T3 Connect 环境。"
+  "2461bdd8e58e0a72": "无法在此处重命名 T3 Connect 环境。",
+  "08b9f06856f3c309": "其 CPU 过载（{cpuCount} 核负载 {load}）。"
 }
