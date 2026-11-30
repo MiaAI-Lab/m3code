@@ -3292,7 +3292,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3304,7 +3307,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -13076,5 +13082,6 @@
   "0ab16faca23d31b4": "Attach to chat",
   "5fa1bf9356566f49": "Open the chat this capture came from and try again.",
   "e3588d60727537d6": "Could not move the queued message to the stash",
-  "4cc9772e657ae667": "The message is still queued."
+  "4cc9772e657ae667": "The message is still queued.",
+  "ebbd5bb8cf5fcaf3": "Assignees: {names}"
 }
