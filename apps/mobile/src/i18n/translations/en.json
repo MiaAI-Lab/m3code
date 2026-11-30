@@ -5524,7 +5524,6 @@
   "b294ba924b8cd9c1": "{term, select, mr {Attach a merge request by URL or number} cr {Attach a change request by URL or number} other {Attach a pull request by URL or number}}",
   "a7ae53d702ca2548": "Remove from this thread",
   "ae76dd262f9f5a43": "The repository stays tracked by the project",
-  "518ca475a032d313": "Linked {terms}",
   "28dd3410a8843fed": "Worktree",
   "a46d99e72af41cd4": "Refresh repository status",
   "cd49e17eaf69eee3": "Loading branch status…",
