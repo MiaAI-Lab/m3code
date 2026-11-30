@@ -5653,5 +5653,6 @@
   "15db3431c35d4927": "{count, plural, one {Скрыто просмотренных: {count}} few {Скрыто просмотренных: {count}} many {Скрыто просмотренных: {count}} other {Скрыто просмотренных: {count}}}",
   "2461bdd8e58e0a72": "Окружения T3 Connect нельзя переименовать здесь.",
   "08b9f06856f3c309": "Процессор перегружен (нагрузка {load} на {cpuCount, plural, one {{cpuCount} ядро} few {{cpuCount} ядра} many {{cpuCount} ядер} other {{cpuCount} ядра}}).",
-  "ef04b61d1fb828c5": "{count, plural, one {Открыть очередь, {count} сообщение} few {Открыть очередь, {count} сообщения} many {Открыть очередь, {count} сообщений} other {Открыть очередь, {count} сообщения}}"
+  "ef04b61d1fb828c5": "{count, plural, one {Открыть очередь, {count} сообщение} few {Открыть очередь, {count} сообщения} many {Открыть очередь, {count} сообщений} other {Открыть очередь, {count} сообщения}}",
+  "f8cfb0a4af931a49": "Избранное"
 }
