@@ -1970,7 +1970,7 @@ export function threadRowItemNode(
           <Text className={cn("text-xs", tone.text)} style={{ fontFamily: MONO_FONT }}>
             {content.issues.length === 1
               ? content.issues[0].displayKey.replace(/^#/, "")
-              : content.issues.length}
+              : `+${content.issues.length}`}
           </Text>
         </View>
       ) : null;
