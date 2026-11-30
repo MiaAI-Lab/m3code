@@ -4170,7 +4170,6 @@
   "c6339e4d34ec73c1": "Pi 전체 상태를 표시합니다",
   "18c6460bce3132af": "에이전트 열기, {agents}",
   "5e3c9bba8874ee07": "이 턴의 서브에이전트를 엽니다",
-  "033b171a794d21df": "{count, plural, other {대기열 열기, 메시지 {count}개}}",
   "8b860386e64fd37e": "대기 메시지를 열어 지금 보내거나, 편집하거나, 제거합니다",
   "9d95dabc4cf982ea": "{count, plural, other {{count}개 대기 중}}",
   "9073907c0a93baa1": "끝으로 스크롤",
@@ -5587,5 +5586,6 @@
   "6ae1484aa5bd2bc8": "확인한 파일 표시",
   "15db3431c35d4927": "{count, plural, other {확인함 {count}개 숨김}}",
   "2461bdd8e58e0a72": "T3 Connect 환경은 여기에서 이름을 변경할 수 없습니다.",
-  "08b9f06856f3c309": "CPU가 과부하 상태입니다(코어 {cpuCount}개에서 부하 {load})."
+  "08b9f06856f3c309": "CPU가 과부하 상태입니다(코어 {cpuCount}개에서 부하 {load}).",
+  "ef04b61d1fb828c5": "{count, plural, other {대기열 열기, 메시지 {count}개}}"
 }

@@ -4177,7 +4177,6 @@
   "c6339e4d34ec73c1": "Shows the full Pi status",
   "18c6460bce3132af": "Open agents, {agents}",
   "5e3c9bba8874ee07": "Opens this turn's subagents",
-  "033b171a794d21df": "{count, plural, other {Open queue, {count} messages}}",
   "8b860386e64fd37e": "Opens queued messages to send now, edit, or remove",
   "9d95dabc4cf982ea": "{count, plural, other {{count} queued}}",
   "9073907c0a93baa1": "Scroll to end",
@@ -5609,5 +5608,6 @@
   "6ae1484aa5bd2bc8": "Show viewed files",
   "15db3431c35d4927": "{count, plural, one {{count} viewed hidden} other {{count} viewed hidden}}",
   "2461bdd8e58e0a72": "T3 Connect environments cannot be renamed here.",
-  "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}})."
+  "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}}).",
+  "ef04b61d1fb828c5": "{count, plural, one {Open queue, {count} message} other {Open queue, {count} messages}}"
 }
