@@ -1822,28 +1822,6 @@
   "26a8e439cedbce61": "Archiv wird geladen...",
   "2f38f2e60ed18790": "{count, plural, =1 {Browser ansehen} other {{count} Browser-Tabs ansehen}}",
   "50abaf3c0482c1fb": "In diesem Thread geöffnete Browser-Tabs ansehen und steuern",
-  "a210f8081a5d0e42": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Ein Tab geöffnet",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " Tabs geöffnet"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "cfae08fc22229b42": "Browser schließen",
   "a430e4548d57d722": "Zurück",
   "e7b9fc04d44070b7": "Adresse",
@@ -2095,28 +2073,6 @@
   "c8472e66b2900e0a": "Wähle Umgebungen, denen du vertraust, um PR-Daten zu teilen und den Versionskontrollzugriff der jeweils anderen zu nutzen. Aktiviere es in beiden Umgebungen. Gilt nur für diesen Client.",
   "763b01de7b957db6": "{count, plural, =1 {Gerät ansehen} other {{count} Geräte ansehen}}",
   "1fce83f5af71f632": "In diesem Thread geöffnete Geräte ansehen und steuern",
-  "459a156e0efc23f2": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Ein Gerät geöffnet",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " Geräte geöffnet"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "0cf35ae8d7452516": "Gerät konnte nicht heruntergefahren werden",
   "94f8e4fd2497326d": "Versionen der Geräte-Tools",
   "84718257bae3bc62": "{host} erneut versuchen",
@@ -5607,5 +5563,49 @@
   "15db3431c35d4927": "{count, plural, one {{count} angesehene ausgeblendet} other {{count} angesehene ausgeblendet}}",
   "2461bdd8e58e0a72": "T3 Connect-Umgebungen können hier nicht umbenannt werden.",
   "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}}).",
-  "ef04b61d1fb828c5": "{count, plural, one {Warteschlange öffnen, {count} Nachricht} other {Warteschlange öffnen, {count} Nachrichten}}"
+  "ef04b61d1fb828c5": "{count, plural, one {Warteschlange öffnen, {count} Nachricht} other {Warteschlange öffnen, {count} Nachrichten}}",
+  "be8cbe3b104ce8c6": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Ein Tab geöffnet",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " Tabs geöffnet"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  },
+  "bf40ed08f61a3624": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Ein Gerät geöffnet",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " Geräte geöffnet"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  }
 }

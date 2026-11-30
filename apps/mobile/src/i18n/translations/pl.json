@@ -1822,28 +1822,6 @@
   "26a8e439cedbce61": "Ładowanie archiwum...",
   "2f38f2e60ed18790": "{count, plural, =1 {Pokaż przeglądarkę} other {Pokaż karty przeglądarki ({count})}}",
   "50abaf3c0482c1fb": "Oglądaj i kontroluj karty przeglądarki otwarte w tym wątku",
-  "a210f8081a5d0e42": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Jedna karta otwarta",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " otwartych kart"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "cfae08fc22229b42": "Zamknij przeglądarkę",
   "a430e4548d57d722": "Wstecz",
   "e7b9fc04d44070b7": "Adres",
@@ -2092,28 +2070,6 @@
   "c8472e66b2900e0a": "Wybieraj środowiska, którym ufasz, aby udostępniać dane PR i korzystać z dostępu do kontroli wersji drugiej strony. Włącz oba środowiska. Dotyczy to tylko tego klienta.",
   "763b01de7b957db6": "{count, plural, =1 {Pokaż urządzenie} other {Pokaż urządzenia ({count})}}",
   "1fce83f5af71f632": "Oglądaj i kontroluj urządzenia otwarte w tym wątku",
-  "459a156e0efc23f2": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Jedno urządzenie otwarte",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " otwartych urządzeń"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "0cf35ae8d7452516": "Nie udało się wyłączyć urządzenia",
   "94f8e4fd2497326d": "Wersje narzędzi urządzenia",
   "84718257bae3bc62": "Ponów {host}",
@@ -5596,5 +5552,49 @@
   "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
   "2461bdd8e58e0a72": "Środowisk T3 Connect nie można tutaj zmienić nazwy.",
   "08b9f06856f3c309": "Jego CPU jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}}).",
-  "ef04b61d1fb828c5": "{count, plural, other {Otwórz kolejkę, {count} wiadomości}}"
+  "ef04b61d1fb828c5": "{count, plural, other {Otwórz kolejkę, {count} wiadomości}}",
+  "be8cbe3b104ce8c6": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Jedna karta otwarta",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " otwartych kart"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  },
+  "bf40ed08f61a3624": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Jedno urządzenie otwarte",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " otwartych urządzeń"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  }
 }

@@ -1822,28 +1822,6 @@
   "26a8e439cedbce61": "Loading archive...",
   "2f38f2e60ed18790": "{count, plural, =1 {View browser} other {View {count} browser tabs}}",
   "50abaf3c0482c1fb": "Watch and control browser tabs open in this thread",
-  "a210f8081a5d0e42": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "One tab open",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " tabs open"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "cfae08fc22229b42": "Close browser",
   "a430e4548d57d722": "Back",
   "e7b9fc04d44070b7": "Address",
@@ -2095,28 +2073,6 @@
   "c8472e66b2900e0a": "Choose environments you trust to share PR data and use each other's source control access. Enable both environments. This applies only to this client.",
   "763b01de7b957db6": "{count, plural, =1 {View device} other {View {count} devices}}",
   "1fce83f5af71f632": "Watch and control devices open in this thread",
-  "459a156e0efc23f2": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "One device open",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " devices open"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "0cf35ae8d7452516": "Could not shut down device",
   "94f8e4fd2497326d": "Device tool versions",
   "84718257bae3bc62": "Retry {host}",
@@ -5609,5 +5565,49 @@
   "15db3431c35d4927": "{count, plural, one {{count} viewed hidden} other {{count} viewed hidden}}",
   "2461bdd8e58e0a72": "T3 Connect environments cannot be renamed here.",
   "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}}).",
-  "ef04b61d1fb828c5": "{count, plural, one {Open queue, {count} message} other {Open queue, {count} messages}}"
+  "ef04b61d1fb828c5": "{count, plural, one {Open queue, {count} message} other {Open queue, {count} messages}}",
+  "be8cbe3b104ce8c6": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "One tab open",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " tabs open"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  },
+  "bf40ed08f61a3624": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "One device open",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " devices open"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  }
 }

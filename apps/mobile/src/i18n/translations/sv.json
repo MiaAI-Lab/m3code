@@ -1822,28 +1822,6 @@
   "26a8e439cedbce61": "Läser in arkivet...",
   "2f38f2e60ed18790": "{count, plural, =1 {Visa webbläsaren} one {Visa {count} webbläsarflik} other {Visa {count} webbläsarflikar}}",
   "50abaf3c0482c1fb": "Följ och styr webbläsarflikar som är öppna i den här tråden",
-  "a210f8081a5d0e42": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "En flik öppen",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " flikar öppna"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "cfae08fc22229b42": "Stäng webbläsaren",
   "a430e4548d57d722": "Bakåt",
   "e7b9fc04d44070b7": "Adress",
@@ -2095,28 +2073,6 @@
   "c8472e66b2900e0a": "Välj miljöer du litar på för att dela PR-data och använda varandras åtkomst till versionshantering. Aktivera båda miljöerna. Gäller bara den här klienten.",
   "763b01de7b957db6": "{count, plural, =1 {Visa enheten} one {Visa {count} enhet} other {Visa {count} enheter}}",
   "1fce83f5af71f632": "Följ och styr enheter som är öppna i den här tråden",
-  "459a156e0efc23f2": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "En enhet öppen",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " enheter öppna"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "0cf35ae8d7452516": "Kunde inte stänga av enheten",
   "94f8e4fd2497326d": "Versioner av enhetsverktyg",
   "84718257bae3bc62": "Försök igen med {host}",
@@ -5607,5 +5563,49 @@
   "15db3431c35d4927": "{count, plural, one {{count} visad dold} other {{count} visade dolda}}",
   "2461bdd8e58e0a72": "T3 Connect-miljöer kan inte byta namn här.",
   "08b9f06856f3c309": "Processorn är överbelastad (belastning {load} på {cpuCount, plural, one {{cpuCount} kärna} other {{cpuCount} kärnor}}).",
-  "ef04b61d1fb828c5": "{count, plural, one {Öppna kön, {count} meddelande} other {Öppna kön, {count} meddelanden}}"
+  "ef04b61d1fb828c5": "{count, plural, one {Öppna kön, {count} meddelande} other {Öppna kön, {count} meddelanden}}",
+  "be8cbe3b104ce8c6": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "En flik öppen",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " flikar öppna"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  },
+  "bf40ed08f61a3624": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "En enhet öppen",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " enheter öppna"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  }
 }

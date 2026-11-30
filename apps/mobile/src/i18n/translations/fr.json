@@ -1822,28 +1822,6 @@
   "26a8e439cedbce61": "Chargement des archives...",
   "2f38f2e60ed18790": "{count, plural, =1 {Voir le navigateur} one {Voir {count} onglet du navigateur} other {Voir {count} onglets du navigateur}}",
   "50abaf3c0482c1fb": "Suivez et contrôlez les onglets du navigateur ouverts dans ce fil",
-  "a210f8081a5d0e42": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Un onglet ouvert",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " onglets ouverts"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "cfae08fc22229b42": "Fermer le navigateur",
   "a430e4548d57d722": "Précédent",
   "e7b9fc04d44070b7": "Adresse",
@@ -2095,28 +2073,6 @@
   "c8472e66b2900e0a": "Choisissez les environnements auxquels vous faites confiance pour partager les données des PR et utiliser l’accès à la gestion de versions des uns et des autres. Activez les deux environnements. Ne s’applique qu’à ce client.",
   "763b01de7b957db6": "{count, plural, =1 {Voir l’appareil} one {Voir {count} appareil} other {Voir {count} appareils}}",
   "1fce83f5af71f632": "Suivez et contrôlez les appareils ouverts dans ce fil",
-  "459a156e0efc23f2": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "singular": "Un appareil ouvert",
-        "other": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "k": "_gt_value_3",
-              "v": "v"
-            },
-            " appareils ouverts"
-          ]
-        }
-      },
-      "t": "p"
-    }
-  },
   "0cf35ae8d7452516": "Impossible d’éteindre l’appareil",
   "94f8e4fd2497326d": "Versions des outils d’appareil",
   "84718257bae3bc62": "Réessayer {host}",
@@ -5601,5 +5557,49 @@
   "15db3431c35d4927": "{count, plural, one {{count} consulté masqué} other {{count} consultés masqués}}",
   "2461bdd8e58e0a72": "Les environnements T3 Connect ne peuvent pas être renommés ici.",
   "08b9f06856f3c309": "Son processeur est surchargé (charge {load} sur {cpuCount, plural, one {{cpuCount} cœur} other {{cpuCount} cœurs}}).",
-  "ef04b61d1fb828c5": "{count, plural, one {Ouvrir la file d’attente, {count} message} other {Ouvrir la file d’attente, {count} messages}}"
+  "ef04b61d1fb828c5": "{count, plural, one {Ouvrir la file d’attente, {count} message} other {Ouvrir la file d’attente, {count} messages}}",
+  "be8cbe3b104ce8c6": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Un onglet ouvert",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " onglets ouverts"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  },
+  "bf40ed08f61a3624": {
+    "t": "Branch",
+    "i": 1,
+    "d": {
+      "b": {
+        "singular": "Un appareil ouvert",
+        "other": {
+          "t": "C2",
+          "i": 2,
+          "c": [
+            {
+              "i": 3,
+              "k": "_gt_value_3",
+              "v": "v"
+            },
+            " appareils ouverts"
+          ]
+        }
+      },
+      "t": "b"
+    }
+  }
 }
