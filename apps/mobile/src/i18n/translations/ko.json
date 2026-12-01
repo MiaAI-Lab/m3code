@@ -5803,5 +5803,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {풀 리퀘스트 검색을 시도했습니다} other {풀 리퀘스트 검색을 {count}번 시도했습니다}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {풀 리퀘스트 검색 중} completed {풀 리퀘스트를 검색했습니다} failed {풀 리퀘스트를 검색하지 못했습니다} declined {풀 리퀘스트 검색이 거부되었습니다} stopped {풀 리퀘스트 검색을 중지했습니다} other {풀 리퀘스트 검색 중}}",
   "1f72a25fddc7ab59": "비용의 {share} · 토큰 {tokens}개",
-  "dcd7939cdfa2b1d1": "알려진 요율 없음 · 토큰 {tokens}개"
+  "dcd7939cdfa2b1d1": "알려진 요율 없음 · 토큰 {tokens}개",
+  "59dd8214466eb9f2": "주제"
 }

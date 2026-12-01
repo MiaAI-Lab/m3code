@@ -1262,7 +1262,7 @@
   "90adc194b2b0dd10": "Manifest licencji open source ma nieobsługiwany format.",
   "38444760dd2d533d": "Manifest licencji open source zawiera zduplikowany wpis: {key}",
   "3b343f492b261db1": "Zasoby",
-  "f6445a8627bd1674": "Desktop",
+  "f6445a8627bd1674": "Aplikacja desktopowa",
   "473e894125a6ac11": "Narzędzia urządzenia",
   "253dba75f81779d6": "Mobile",
   "2416e6e5fb5efe36": "Serwer",
@@ -5760,5 +5760,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Podjęto próbę wyszukania pull requestów} few {Podjęto {count} próby wyszukania pull requestów} other {Podjęto {count} prób wyszukania pull requestów}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
   "1f72a25fddc7ab59": "{share} kosztu · {tokens} {n, plural, one {token} few {tokeny} many {tokenów} other {tokena}}",
-  "dcd7939cdfa2b1d1": "brak znanych stawek · {tokens} {n, plural, one {token} few {tokeny} many {tokenów} other {tokena}}"
+  "dcd7939cdfa2b1d1": "brak znanych stawek · {tokens} {n, plural, one {token} few {tokeny} many {tokenów} other {tokena}}",
+  "59dd8214466eb9f2": "Temat"
 }

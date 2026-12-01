@@ -2431,7 +2431,6 @@
   "63977cd5e4535393": "Desfijar {name}",
   "c4c2d240ffe55dec": "Fijar {name}",
   "a1190e56375f2032": "{action} ({shortcut})",
-  "2172bc45e188ef06": "Reproducir",
   "5ed80fd96269f7e4": "Probar",
   "4302c12ffe46d49e": "Lint",
   "ec77b26bbc2e556b": "Configurar",
@@ -13346,5 +13345,12 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Se intentó buscar pull requests} other {Se intentó buscar pull requests {count} veces}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Se buscaron pull requests} failed {No se pudieron buscar pull requests} declined {Se rechazó la búsqueda de pull requests} stopped {Se detuvo la búsqueda de pull requests} other {Buscando pull requests}}",
   "987dc6b9898eff50": "Ejecución del flujo de trabajo",
-  "cc33fdbe7deb587e": "Selecciona primero una ejecución"
+  "cc33fdbe7deb587e": "Selecciona primero una ejecución",
+  "59dd8214466eb9f2": "Asunto",
+  "3689737c892f50dd": "Escritorio",
+  "1537e62d607ddc01": "Reproducir",
+  "bb6c71994ad014a4": "Buscar idiomas",
+  "6402ef271989506f": "Rotar",
+  "5142b3a21348886f": "Entrada",
+  "aee094370640046e": "Entrada"
 }

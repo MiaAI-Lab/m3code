@@ -5819,5 +5819,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Se intentó buscar pull requests} other {Se intentó buscar pull requests {count} veces}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Se buscaron pull requests} failed {No se pudieron buscar pull requests} declined {Se rechazó la búsqueda de pull requests} stopped {Se detuvo la búsqueda de pull requests} other {Buscando pull requests}}",
   "1f72a25fddc7ab59": "{share} del coste · {tokens} {n, plural, one {token} other {tokens}}",
-  "dcd7939cdfa2b1d1": "sin tarifas conocidas · {tokens} {n, plural, one {token} other {tokens}}"
+  "dcd7939cdfa2b1d1": "sin tarifas conocidas · {tokens} {n, plural, one {token} other {tokens}}",
+  "59dd8214466eb9f2": "Asunto"
 }

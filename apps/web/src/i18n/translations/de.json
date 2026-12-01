@@ -2431,7 +2431,6 @@
   "63977cd5e4535393": "{name} loslösen",
   "c4c2d240ffe55dec": "{name} anheften",
   "a1190e56375f2032": "{action} ({shortcut})",
-  "2172bc45e188ef06": "Abspielen",
   "5ed80fd96269f7e4": "Test",
   "4302c12ffe46d49e": "Lint",
   "ec77b26bbc2e556b": "Konfigurieren",
@@ -13350,5 +13349,12 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Versucht, nach Pull Requests zu suchen} other {{count}-mal versucht, nach Pull Requests zu suchen}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
   "987dc6b9898eff50": "Workflow-Lauf",
-  "cc33fdbe7deb587e": "Wähle zuerst einen Lauf aus"
+  "cc33fdbe7deb587e": "Wähle zuerst einen Lauf aus",
+  "59dd8214466eb9f2": "Betreff",
+  "3689737c892f50dd": "Desktop",
+  "1537e62d607ddc01": "Abspielen",
+  "bb6c71994ad014a4": "Sprachen durchsuchen",
+  "6402ef271989506f": "Rotieren",
+  "5142b3a21348886f": "Eingabe",
+  "aee094370640046e": "Eingabe"
 }

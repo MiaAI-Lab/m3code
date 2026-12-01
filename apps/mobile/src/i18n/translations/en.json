@@ -5827,5 +5827,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Tried to search pull requests} other {Tried to search pull requests {count} times}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
   "1f72a25fddc7ab59": "{share} of cost · {tokens} {n, plural, one {token} other {tokens}}",
-  "dcd7939cdfa2b1d1": "no known rates · {tokens} {n, plural, one {token} other {tokens}}"
+  "dcd7939cdfa2b1d1": "no known rates · {tokens} {n, plural, one {token} other {tokens}}",
+  "59dd8214466eb9f2": "About"
 }

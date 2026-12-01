@@ -1272,7 +1272,7 @@
   "90adc194b2b0dd10": "Le manifeste des licences open source a un format non pris en charge.",
   "38444760dd2d533d": "Le manifeste des licences open source contient une entrée en double : {key}",
   "3b343f492b261db1": "Ressources",
-  "f6445a8627bd1674": "Ordinateur de bureau",
+  "f6445a8627bd1674": "Application de bureau",
   "473e894125a6ac11": "Outils de l’appareil",
   "253dba75f81779d6": "Mobile",
   "2416e6e5fb5efe36": "Serveur",
@@ -2153,7 +2153,7 @@
   "d571d60b694abe9b": "Reculer de 15 secondes",
   "2ca561694eb0463f": "Pause",
   "4ff72c2acc7f6656": "Chargement…",
-  "2172bc45e188ef06": "Lancer",
+  "2172bc45e188ef06": "Lire",
   "5cf78d0a83b217d7": "Avancer de 15 secondes",
   "393214c42bc1b7a0": "Cet audio n’a pas pu être lu. Réessayez ou enregistrez-le pour l’ouvrir dans une autre app.",
   "3cef81faa5462c62": "Tableau limité aux 100 premières lignes et 30 premières colonnes. La vue Source affiche le reste.",
@@ -5819,5 +5819,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {Tentative de recherche de pull requests} other {{count} tentatives de recherche de pull requests}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
   "1f72a25fddc7ab59": "{share} du coût · {tokens} {n, plural, one {token} other {tokens}}",
-  "dcd7939cdfa2b1d1": "aucun tarif connu · {tokens} {n, plural, one {token} other {tokens}}"
+  "dcd7939cdfa2b1d1": "aucun tarif connu · {tokens} {n, plural, one {token} other {tokens}}",
+  "59dd8214466eb9f2": "Sujet"
 }

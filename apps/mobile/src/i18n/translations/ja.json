@@ -5796,5 +5796,6 @@
   "bd9130b2a7ca2500": "{count, plural, =1 {プルリクエストの検索を試みました} other {プルリクエストの検索を{count}回試みました}}",
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {プルリクエストを検索中} completed {プルリクエストを検索しました} failed {プルリクエストの検索に失敗しました} declined {プルリクエストの検索が拒否されました} stopped {プルリクエストの検索を停止しました} other {プルリクエストを検索中}}",
   "1f72a25fddc7ab59": "コストの {share} · {tokens} トークン",
-  "dcd7939cdfa2b1d1": "単価不明 · {tokens} トークン"
+  "dcd7939cdfa2b1d1": "単価不明 · {tokens} トークン",
+  "59dd8214466eb9f2": "件名"
 }
