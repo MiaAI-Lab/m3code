@@ -13057,5 +13057,7 @@
   "04cabf0f2aa08368": "Black",
   "a992afd4cdaa1317": "Cancel drawing",
   "0ab16faca23d31b4": "Attach to chat",
-  "5fa1bf9356566f49": "Open the chat this capture came from and try again."
+  "5fa1bf9356566f49": "Open the chat this capture came from and try again.",
+  "e3588d60727537d6": "Could not move the queued message to the stash",
+  "4cc9772e657ae667": "The message is still queued."
 }

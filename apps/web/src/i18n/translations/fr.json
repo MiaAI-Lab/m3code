@@ -13048,5 +13048,7 @@
   "04cabf0f2aa08368": "Noir",
   "a992afd4cdaa1317": "Annuler le dessin",
   "0ab16faca23d31b4": "Joindre au chat",
-  "5fa1bf9356566f49": "Ouvrez le chat d’où provient cette capture, puis réessayez."
+  "5fa1bf9356566f49": "Ouvrez le chat d’où provient cette capture, puis réessayez.",
+  "e3588d60727537d6": "Impossible de déplacer le message en file d’attente vers le stash",
+  "4cc9772e657ae667": "Le message est toujours en file d’attente."
 }
