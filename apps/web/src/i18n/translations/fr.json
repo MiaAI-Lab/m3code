@@ -2715,6 +2715,7 @@
   "9578dc3e84f82081": "En cours",
   "a202dad5b0a0aa56": "Reportés",
   "b9b34ce02a3a5f8b": "Clos",
+  "1a35f4f3dc80031e": "Settled by you or when idle.",
   "dfcce8b35ce4fb90": "Chargement",
   "fcaffe60c85338e2": "Impossible de charger les fils plus anciens. Réessayer",
   "43acfc82011a8fc2": "{count, plural, one {Afficher {count} de plus} other {Afficher {count} de plus}}",

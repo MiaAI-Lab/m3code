@@ -28,7 +28,9 @@ import {
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2Run,
+  type OrchestrationV2ShellSnapshot,
   type OrchestrationV2ShellStreamItem,
+  type OrchestrationV2SubscribeShellInput,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ThreadStreamItem,
@@ -56,6 +58,7 @@ import { RpcSchema } from "effect/rpc";
 
 export const ENVIRONMENT_ID = EnvironmentId.make("environment-render");
 export const PROJECT_ID = ProjectId.make("project-render");
+export const PROJECT_WORKSPACE_ROOT = "/workspace/render";
 const CODEX = ProviderInstanceId.make("codex");
 const MODEL = { instanceId: CODEX, model: "gpt-5.4" };
 const AT = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
@@ -118,12 +121,19 @@ const makeServerConfig = (
       capabilities: { ...descriptor.capabilities, issues: supportsIssues },
     },
     auth,
-    cwd: "/workspace/render",
+    cwd: PROJECT_WORKSPACE_ROOT,
     keybindingsConfigPath: "/workspace/.t3/keybindings.json",
     keybindings: [],
     issues: [],
     providers,
     availableEditors: [],
+    observability: {
+      logsDirectoryPath: "/workspace/.t3/logs",
+      localTracingEnabled: false,
+      otlpTracesEnabled: false,
+      otlpMetricsEnabled: false,
+      otlpLogsEnabled: false,
+    },
     settings: {},
     threadSnapshotPagination: true,
     threadResumeCompletionMarker: true,
@@ -133,15 +143,18 @@ const makeServerConfig = (
 });
 let baseServerConfig = makeServerConfig([CODEX_PROVIDER]);
 // A server only leaves threads out of the shell when it serves their families.
-const serverConfig = (): ServerConfig =>
-  threads.some((thread) => thread.olderSettled)
-    ? { ...baseServerConfig, shellThreadFamilies: true }
-    : baseServerConfig;
+const serverConfig = (): ServerConfig => ({
+  ...baseServerConfig,
+  ...(threads.some((thread) => thread.olderSettled) || shellOlderSettledBefore !== undefined
+    ? { shellThreadFamilies: true }
+    : {}),
+  ...(shellOlderSettledBefore === undefined ? {} : { shellOlderSettled: true }),
+});
 
 const project: OrchestrationProjectShell = {
   id: PROJECT_ID,
   title: "render",
-  workspaceRoot: "/workspace/render",
+  workspaceRoot: PROJECT_WORKSPACE_ROOT,
   repositoryIdentity: null,
   defaultModelSelection: null,
   scripts: [],
@@ -313,7 +326,7 @@ export function threadWithQuestion(name: string, question: string): FakeThread {
 
 const parentOf = (thread: FakeThread) => thread.sideChatOf ?? thread.providerSubagentOf;
 
-function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
+export function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
   const latest = thread.runs.at(-1);
   const modelSelection = thread.modelSelection ?? MODEL;
   return {
@@ -431,7 +444,34 @@ let pendingDispatches: Array<{
 }> = [];
 let pendingAssetUrls: Array<Deferred.Deferred<AssetCreateUrlResult>> = [];
 let sequence = 1;
+let shellOlderSettledBefore: string | undefined;
 let vcsStatusSubscriber: Queue.Queue<VcsStatusStreamEvent> | null = null;
+
+function shellSnapshot(input: OrchestrationV2SubscribeShellInput): OrchestrationV2ShellSnapshot {
+  const before = shellOlderSettledBefore;
+  const omitOlder = before === undefined || input.omitOlderSettled === true;
+  return {
+    schemaVersion: 1,
+    snapshotSequence: sequence,
+    projects,
+    threads: threads.filter((thread) => !omitOlder || !thread.olderSettled).map(shellOf),
+    archivedThreads: [],
+    ...(before !== undefined && omitOlder
+      ? {
+          olderSettled: {
+            before,
+            asOfSequence: sequence,
+            counts: [
+              {
+                projectId: PROJECT_ID,
+                count: threads.filter((thread) => thread.olderSettled).length,
+              },
+            ],
+          },
+        }
+      : {}),
+  };
+}
 
 const subscribe = <A>(first: ReadonlyArray<A>, register?: (queue: Queue.Queue<A>) => () => void) =>
   Stream.unwrap(
@@ -489,18 +529,12 @@ const handlers: Record<string, (input: never) => unknown> = {
         if (terminalMetadataSubscriber === queue) terminalMetadataSubscriber = null;
       };
     }),
-  [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: () =>
+  [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: (input: OrchestrationV2SubscribeShellInput) =>
     subscribe<OrchestrationV2ShellStreamItem>(
       [
         {
           kind: "snapshot",
-          snapshot: {
-            schemaVersion: 1,
-            snapshotSequence: sequence,
-            projects,
-            threads: threads.filter((thread) => !thread.olderSettled).map(shellOf),
-            archivedThreads: [],
-          },
+          snapshot: shellSnapshot(input),
         },
         { kind: "synchronized" },
       ],
@@ -608,9 +642,12 @@ export function installFakeEnvironment(
     /** Commands left unanswered even when accepting, until `rejectPendingCommand`. */
     readonly holdCommand?: (command: OrchestrationV2Command) => boolean;
     readonly providers?: ReadonlyArray<unknown>;
+    /** Enables shell omission metadata for fixtures marked `olderSettled`. */
+    readonly shellOlderSettledBefore?: string;
   },
 ): Disposable {
   threads = fixtures;
+  shellOlderSettledBefore = options?.shellOlderSettledBefore;
   baseServerConfig = {
     ...makeServerConfig(
       options?.providers ?? [CODEX_PROVIDER],
@@ -650,6 +687,7 @@ export function installFakeEnvironment(
     [Symbol.dispose]: () => {
       globalThis.fetch = realFetch;
       threads = [];
+      shellOlderSettledBefore = undefined;
       baseServerConfig = makeServerConfig([CODEX_PROVIDER]);
       dispatched = [];
       acceptCommands = false;

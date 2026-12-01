@@ -2719,6 +2719,7 @@
   "9578dc3e84f82081": "运行中",
   "a202dad5b0a0aa56": "已暂缓",
   "b9b34ce02a3a5f8b": "已收尾",
+  "1a35f4f3dc80031e": "Settled by you or when idle.",
   "dfcce8b35ce4fb90": "加载中",
   "fcaffe60c85338e2": "无法加载更早的会话，点击重试",
   "43acfc82011a8fc2": "{count, plural, other {再显示 {count} 个}}",

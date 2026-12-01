@@ -31,6 +31,7 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { readLocalApi } from "../localApi";
 import type { Project } from "../types";
+import { useUiStateStore } from "../uiStateStore";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
@@ -191,6 +192,103 @@ describe("sidebar project folder new thread", () => {
 
     expect(startThread).toHaveBeenCalledExactlyOnceWith(dev1ProjectRef);
   });
+});
+
+it("shows the five newest settled-only project threads, with independent folder overflow", async () => {
+  using stack = new DisposableStack();
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+  const alpha = project("alpha-history");
+  const beta = project("beta-history");
+  const exact = project("exact-history");
+  const folders = [alpha, beta, exact];
+  const store = useUiStateStore.getState();
+  stack.defer(() => useUiStateStore.setState({ projectExpandedById: store.projectExpandedById }));
+  vi.mocked(usePrimaryEnvironmentId).mockReturnValue(alpha.environmentId);
+  vi.mocked(useConnectedEnvironmentIds).mockReturnValue([alpha.environmentId]);
+  stack.defer(() => vi.mocked(useServerConfigs).mockReset());
+  vi.mocked(useServerConfigs).mockReturnValue(
+    new Map([[alpha.environmentId, { shellThreadFamilies: false } as EnvironmentServerConfig]]),
+  );
+  vi.mocked(useProjects).mockReturnValue(folders);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    folders.flatMap((folder) =>
+      Array.from({ length: folder === exact ? 5 : 7 }, (_, index) =>
+        makeThreadFixture({
+          environmentId: folder.environmentId,
+          projectId: folder.id,
+          id: ThreadId.make(`${folder.id}-${index}`),
+          title: `${folder.title} thread ${index}`,
+          latestUserMessageAt: `2026-01-0${7 - index}T12:00:00.000Z`,
+          ...(folder === alpha
+            ? { settledOverride: "settled", settledAt: `2026-01-0${7 - index}T12:00:00.000Z` }
+            : {}),
+        }),
+      ).reverse(),
+    ),
+  );
+  vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: scopeProjectRef(alpha.environmentId, alpha.id),
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn(),
+    routeDraftId: null,
+    routeThreadRef: null,
+  });
+
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const folderHeader = (folder: Project) =>
+    screen
+      .getByTestId("sidebar-project-folder")
+      .filter({ hasText: folder.title })
+      .getByRole("button")
+      .first();
+  const alphaHeader = folderHeader(alpha);
+  for (const folder of folders) {
+    const header = folderHeader(folder);
+    if (header.element().getAttribute("aria-expanded") === "false") await header.click();
+    for (let index = 0; index < 5; index++) {
+      await expect
+        .element(screen.getByText(`${folder.title} thread ${index}`, { exact: true }))
+        .toBeVisible();
+    }
+  }
+  const parent = alphaHeader.element().getAttribute("data-sidebar-row");
+  expect(
+    screen.container.querySelectorAll(
+      `[data-sidebar-parent="${parent}"][data-testid="sidebar-row-folder"]`,
+    ),
+  ).toHaveLength(5);
+  expect(screen.container.querySelector('[data-sidebar-row="shelf:settled"]')).toBeNull();
+  const alphaOlder = screen.getByText("alpha-history thread 5", { exact: true });
+  const betaOlder = screen.getByText("beta-history thread 5", { exact: true });
+  const more = screen.getByRole("button", { name: "Show 2 more", exact: true });
+  await expect.element(more).toHaveLength(2);
+  await expect.element(alphaOlder).not.toBeInTheDocument();
+  await expect.element(betaOlder).not.toBeInTheDocument();
+
+  await more.first().click();
+  await expect.element(alphaOlder).toBeVisible();
+  await expect.element(screen.getByText("alpha-history thread 6", { exact: true })).toBeVisible();
+  await expect.element(betaOlder).not.toBeInTheDocument();
+  const less = screen.getByRole("button", { name: "Show less", exact: true });
+  await expect.element(less).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(alphaOlder).not.toBeInTheDocument();
+  await expect.element(more.first()).toHaveFocus();
+
+  await more.first().click();
+  await alphaHeader.click();
+  await alphaHeader.click();
+  await expect.element(alphaOlder).not.toBeInTheDocument();
+  await expect.element(more).toHaveLength(2);
 });
 
 // regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
