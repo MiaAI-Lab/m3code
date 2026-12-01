@@ -13003,5 +13003,6 @@
   "4b560e8031503fc3": "Dateien oder einen Ordner anhängen",
   "5f1018e6ac1d0b37": "Dateien…",
   "5170ee5a3814cc69": "Ordner…",
-  "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}})."
+  "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}}).",
+  "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst"
 }

@@ -12999,5 +12999,6 @@
   "4b560e8031503fc3": "Adjuntar archivos o una carpeta",
   "5f1018e6ac1d0b37": "Archivos…",
   "5170ee5a3814cc69": "Carpeta…",
-  "08b9f06856f3c309": "Su CPU está sobrecargada (carga {load} en {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}})."
+  "08b9f06856f3c309": "Su CPU está sobrecargada (carga {load} en {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}}).",
+  "fe58cbefbe807434": "Reintenta o elimina las cargas de archivos fallidas antes de guardar este prompt"
 }

@@ -13007,5 +13007,6 @@
   "12213bee093a9859": "Label",
   "a7f525695195f5b3": "Rename…",
   "f55c5e2d516fc269": "Pending",
-  "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}})."
+  "08b9f06856f3c309": "Its CPU is overloaded (load {load} on {cpuCount, plural, one {{cpuCount} core} other {{cpuCount} cores}}).",
+  "fe58cbefbe807434": "Retry or remove failed file uploads before stashing this prompt"
 }

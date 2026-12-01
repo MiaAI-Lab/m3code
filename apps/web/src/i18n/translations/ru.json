@@ -13004,5 +13004,6 @@
   "4b560e8031503fc3": "Прикрепить файлы или папку",
   "5f1018e6ac1d0b37": "Файлы…",
   "5170ee5a3814cc69": "Папка…",
-  "08b9f06856f3c309": "Процессор перегружен (нагрузка {load} на {cpuCount, plural, one {{cpuCount} ядро} few {{cpuCount} ядра} many {{cpuCount} ядер} other {{cpuCount} ядра}})."
+  "08b9f06856f3c309": "Процессор перегружен (нагрузка {load} на {cpuCount, plural, one {{cpuCount} ядро} few {{cpuCount} ядра} many {{cpuCount} ядер} other {{cpuCount} ядра}}).",
+  "fe58cbefbe807434": "Повторите неудачные загрузки файлов или удалите их перед сохранением этого промпта"
 }

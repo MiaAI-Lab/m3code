@@ -13003,5 +13003,6 @@
   "4b560e8031503fc3": "Anexar arquivos ou uma pasta",
   "5f1018e6ac1d0b37": "Arquivos…",
   "5170ee5a3814cc69": "Pasta…",
-  "08b9f06856f3c309": "A CPU está sobrecarregada (carga {load} em {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}})."
+  "08b9f06856f3c309": "A CPU está sobrecarregada (carga {load} em {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}}).",
+  "fe58cbefbe807434": "Tente novamente ou remova os uploads de arquivos que falharam antes de guardar este prompt"
 }
