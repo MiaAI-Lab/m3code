@@ -747,7 +747,7 @@ export function splitMarkdown(text: string, targetChars = CHUNK_TARGET_CHARS): S
             !BLANK_LINE.test(line) &&
             !isSpanningBlockOpen(line)
           ) {
-            isBodyLine[lineIndex] = 1;
+            isBodyLine[lineIndex] = ATX_HEADING.test(line) ? 2 : 1;
           }
         }
       }
@@ -797,8 +797,10 @@ export function splitMarkdown(text: string, targetChars = CHUNK_TARGET_CHARS): S
         block = [];
       };
       for (let i = start; i < end; i++) {
-        if (isBodyLine[i] === 1) block.push(sourceLines[i]!);
-        else flushBlock();
+        // A heading line always ends a paragraph, so its code spans cannot pair across it.
+        if (isBodyLine[i] === 2) flushBlock();
+        if (isBodyLine[i]) block.push(sourceLines[i]!);
+        if (isBodyLine[i] !== 1) flushBlock();
       }
       flushBlock();
       if (refs.length > 0) anyRef = true;
