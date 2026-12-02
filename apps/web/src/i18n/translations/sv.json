@@ -3282,10 +3282,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "på datorn som öppnade den här sidan"
-      ],
+      "c": [" ", "på datorn som öppnade den här sidan"],
       "i": 2,
       "t": "span"
     }
@@ -3297,10 +3294,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "· den som kör den får den här åtkomsten"
-      ],
+      "c": [" ", "· den som kör den får den här åtkomsten"],
       "i": 2,
       "t": "span"
     }
@@ -13006,11 +13000,6 @@
   "12213bee093a9859": "Etikett",
   "a7f525695195f5b3": "Byt namn…",
   "f55c5e2d516fc269": "Inte påbörjad",
-  "c40bb6e8d7ad5568": "Kunde inte öppna mappväljaren",
-  "c7f8c4c950ab5a22": "Bifoga filer eller en mapp",
-  "4b560e8031503fc3": "Bifoga filer eller en mapp",
-  "5f1018e6ac1d0b37": "Filer…",
-  "5170ee5a3814cc69": "Mapp…",
   "08b9f06856f3c309": "Processorn är överbelastad (belastning {load} på {cpuCount, plural, one {{cpuCount} kärna} other {{cpuCount} kärnor}}).",
   "fe58cbefbe807434": "Försök igen eller ta bort misslyckade filuppladdningar innan du sparar denna prompt"
 }

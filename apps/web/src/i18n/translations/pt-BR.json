@@ -3282,10 +3282,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "no computador que abriu esta página"
-      ],
+      "c": [" ", "no computador que abriu esta página"],
       "i": 2,
       "t": "span"
     }
@@ -3297,10 +3294,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "· quem executar recebe este acesso"
-      ],
+      "c": [" ", "· quem executar recebe este acesso"],
       "i": 2,
       "t": "span"
     }
@@ -12998,11 +12992,6 @@
   "12213bee093a9859": "Rótulo",
   "a7f525695195f5b3": "Renomear…",
   "f55c5e2d516fc269": "Não iniciada",
-  "c40bb6e8d7ad5568": "Não foi possível abrir o seletor de pastas",
-  "c7f8c4c950ab5a22": "Anexar arquivos ou uma pasta",
-  "4b560e8031503fc3": "Anexar arquivos ou uma pasta",
-  "5f1018e6ac1d0b37": "Arquivos…",
-  "5170ee5a3814cc69": "Pasta…",
   "08b9f06856f3c309": "A CPU está sobrecarregada (carga {load} em {cpuCount, plural, one {{cpuCount} núcleo} other {{cpuCount} núcleos}}).",
   "fe58cbefbe807434": "Tente novamente ou remova os uploads de arquivos que falharam antes de guardar este prompt"
 }

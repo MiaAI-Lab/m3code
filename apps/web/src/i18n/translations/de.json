@@ -3283,10 +3283,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "auf dem Computer, der diese Seite geöffnet hat"
-      ],
+      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"],
       "i": 2,
       "t": "span"
     }
@@ -3298,10 +3295,7 @@
       "v": "v"
     },
     {
-      "c": [
-        " ",
-        "· wer es ausführt, erhält diesen Zugriff"
-      ],
+      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"],
       "i": 2,
       "t": "span"
     }
@@ -12998,11 +12992,6 @@
   "12213bee093a9859": "Bezeichnung",
   "a7f525695195f5b3": "Umbenennen…",
   "f55c5e2d516fc269": "Nicht begonnen",
-  "c40bb6e8d7ad5568": "Ordnerauswahl konnte nicht geöffnet werden",
-  "c7f8c4c950ab5a22": "Dateien oder einen Ordner anhängen",
-  "4b560e8031503fc3": "Dateien oder einen Ordner anhängen",
-  "5f1018e6ac1d0b37": "Dateien…",
-  "5170ee5a3814cc69": "Ordner…",
   "08b9f06856f3c309": "Die CPU ist überlastet (Last {load} auf {cpuCount, plural, one {{cpuCount} Kern} other {{cpuCount} Kernen}}).",
   "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst"
 }
