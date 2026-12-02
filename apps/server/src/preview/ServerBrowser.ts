@@ -47,6 +47,8 @@ import {
   ThreadId,
   SERVER_BROWSER_AUTOMATION_CLIENT_ID,
   type PreviewAppearancePreference,
+  PREVIEW_TITLE_MAX_LENGTH,
+  truncatePreviewTitle,
 } from "@t3tools/contracts";
 import { AgentScope, agentScopeLauncherScript } from "@t3tools/shared/AgentScope";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -373,6 +375,8 @@ interface ServerTab {
   } | null;
   dialog: Dialog | null;
   setting: PreviewViewportSetting;
+  /** The setting a desktop tab was last sized for; `setting` may run ahead of it. */
+  desktopSetting: PreviewViewportSetting;
   colorScheme: PreviewAppearancePreference;
   zoomFactor: number;
   /** Last usable CSS size measured on the desktop. */
@@ -493,11 +497,15 @@ const editingCommand = (key: string, modifiers: number) => {
   return command ? { commands: [command] } : null;
 };
 
-const TITLE_LIMIT = 512;
 const TITLE_WORLD = "t3-preview-title";
 // Observe root replacement without subscribing to body subtree mutations.
 const titleChange = (reported: string) => `new Promise((resolve) => {
-  const changed = () => document.title.slice(0, ${TITLE_LIMIT}) !== ${JSON.stringify(reported)};
+  const truncate = (title) => {
+    const cut = title.slice(0, ${PREVIEW_TITLE_MAX_LENGTH}).replace(/[\\uD800-\\uDBFF]$/u, '');
+    const indicators = /\\p{RI}+$/u.exec(cut)?.[0].length ?? 0;
+    return indicators % 4 === 2 && /^\\p{RI}/u.test(title.slice(cut.length)) ? cut.slice(0, -2) : cut;
+  };
+  const changed = () => truncate(document.title) !== ${JSON.stringify(reported)};
   if (changed()) return resolve();
   let head;
   let root;
@@ -771,7 +779,7 @@ const make = Effect.gen(function* () {
     // A navigation that starts and fails during the title read leaves the URL unchanged.
     const generation = tab.navigationGeneration;
     const loadError = tab.loadError;
-    const title = (await tab.page.title().catch(() => "")).slice(0, TITLE_LIMIT);
+    const title = truncatePreviewTitle(await tab.page.title().catch(() => ""));
     if (
       tab.navigationGeneration !== generation ||
       tab.loadError !== loadError ||
@@ -927,17 +935,31 @@ const make = Effect.gen(function* () {
     for (const viewer of tab.viewers) viewer.push({ _tag: "viewport", ...size });
   };
 
+  const offerViewerSize = (
+    tab: ServerTab,
+    size: { readonly width: number; readonly height: number } | null,
+  ) => {
+    runFork(
+      desktopChannel.viewerSize(
+        { threadId: tab.threadId, tabId: tab.tabId },
+        size && { width: size.width, height: size.height },
+      ),
+    );
+  };
+
   const applySetting = async (tab: ServerTab, setting: PreviewViewportSetting) => {
     tab.setting = setting;
 
-    if (tab.desktop) return;
-    const size =
-      fixedViewportSize(setting) ??
-      [...tab.viewers]
-        .map((viewer) => viewer.requestedSize)
-        .filter((requested) => requested !== null)
-        .sort((left, right) => right.order - left.order)[0] ??
-      UNATTACHED_FILL_VIEWPORT;
+    const latest = [...tab.viewers]
+      .map((viewer) => viewer.requestedSize)
+      .filter((requested) => requested !== null)
+      .sort((left, right) => right.order - left.order)[0];
+    if (tab.desktop) {
+      tab.desktopSetting = setting;
+      offerViewerSize(tab, setting._tag === "fill" ? (latest ?? null) : null);
+      return;
+    }
+    const size = fixedViewportSize(setting) ?? latest ?? UNATTACHED_FILL_VIEWPORT;
     await tab.page.setViewportSize({ width: size.width, height: size.height });
     await applyZoom(tab);
     await broadcastViewport(tab);
@@ -1184,6 +1206,7 @@ const make = Effect.gen(function* () {
       fileChooser: null,
       dialog: null,
       setting: snapshot.viewport ?? FILL_PREVIEW_VIEWPORT,
+      desktopSetting: snapshot.viewport ?? FILL_PREVIEW_VIEWPORT,
       colorScheme: "system",
       zoomFactor: 1,
       desktopViewport: null,
@@ -3025,15 +3048,13 @@ const make = Effect.gen(function* () {
         return;
       }
       if (event.type === "resized") {
-        // Desktop tabs only record the setting, so status need not wait behind an agent action.
-        if (tab.desktop) tab.setting = event.snapshot.viewport ?? FILL_PREVIEW_VIEWPORT;
+        const setting = event.snapshot.viewport ?? FILL_PREVIEW_VIEWPORT;
+        // Desktop tabs record the setting at once, so status need not wait behind an agent action.
+        if (tab.desktop) tab.setting = setting;
         await tab.control
           .system(async () => {
-            if (
-              !viewportSettingsEqual(event.snapshot.viewport ?? FILL_PREVIEW_VIEWPORT, tab.setting)
-            ) {
-              await applySetting(tab, event.snapshot.viewport ?? FILL_PREVIEW_VIEWPORT);
-            }
+            const applied = tab.desktop ? tab.desktopSetting : tab.setting;
+            if (!viewportSettingsEqual(setting, applied)) await applySetting(tab, setting);
             await applyRendering(tab, event.snapshot);
             const request = event.request;
             if (request?.clear === "cookies") await tab.cdp.send("Network.clearBrowserCookies");
@@ -3165,7 +3186,11 @@ const make = Effect.gen(function* () {
         const height = Math.min(Math.round(num(message.height)), 2160);
         if (width < 100 || height < 100) return;
         viewer.requestedSize = { width, height, order: ++viewerResizeOrder };
-        if (tab.setting._tag !== "fill" || tab.desktop) return;
+        if (tab.setting._tag !== "fill") return;
+        if (tab.desktop) {
+          offerViewerSize(tab, { width, height });
+          return;
+        }
         const current = tab.page.viewportSize();
         if (current?.width === width && current.height === height) return;
         await tab.page.setViewportSize({ width, height });
@@ -3331,6 +3356,7 @@ const make = Effect.gen(function* () {
         Effect.promise(async () => {
           await tab.control.disconnect(viewer.id, () => releaseViewerInput(viewer, session));
           tab.viewers.delete(viewer);
+          if (tab.desktop && !tab.closing) await applySetting(tab, tab.setting);
           broadcastControl(tab);
           reportLiveTabs();
         }),
@@ -3426,9 +3452,11 @@ const make = Effect.gen(function* () {
               await taking;
               pushFileChooser(tab);
             } else if (message.type === "releaseControl") {
-              const releasing = tab.control.release(viewer.id, () =>
-                releaseViewerInput(viewer, session),
-              );
+              const releasing = tab.control.release(viewer.id, async () => {
+                await releaseViewerInput(viewer, session);
+                // The released viewer's size no longer applies to a hidden desktop tab.
+                if (tab.desktop && !tab.closing) await applySetting(tab, tab.setting);
+              });
               broadcastControl(tab);
               await releasing;
             } else if (

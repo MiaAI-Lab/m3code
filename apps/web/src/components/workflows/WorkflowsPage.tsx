@@ -40,11 +40,11 @@ const COPY_PATH = "copy-path";
 const WorkflowDefinitionEditor = lazy(() => import("./WorkflowDefinitionEditor"));
 
 export interface WorkflowsSearch extends WorkflowPaneState {
-  readonly env?: string;
-  readonly run?: string;
+  readonly env?: string | undefined;
+  readonly run?: string | undefined;
   /** Show the definition files instead of the runs: all of them, or `file` in the editor. */
   readonly definitions?: boolean;
-  readonly file?: string;
+  readonly file?: string | undefined;
 }
 
 export function WorkflowsPage() {
@@ -315,6 +315,7 @@ export function WorkflowsPage() {
             className="min-h-0 w-full shrink-0 bg-background md:w-1/2 md:max-w-2xl md:border-s"
           >
             <WorkflowPane
+              electron={isElectron}
               environmentId={environmentId}
               runId={search.run ?? null}
               state={pane}

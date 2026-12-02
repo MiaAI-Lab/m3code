@@ -41,6 +41,7 @@ import {
 import {
   lazy,
   Suspense,
+  use,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -60,6 +61,7 @@ import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import {
+  prepareDraftCheckout,
   usePullRequestDefaultMergeMethodResolver,
   writeHandoffToComposer,
 } from "./usePullRequestActions";
@@ -84,6 +86,7 @@ import { vcsEnvironment } from "~/state/vcs";
 import { RelativeTime } from "~/components/RelativeTime";
 import { useUiStateStore } from "~/uiStateStore";
 
+import { BackgroundThreadContext } from "../chat/backgroundThread";
 import { Alert, AlertAction, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
@@ -461,7 +464,7 @@ export function PullRequestDetailPanel({
   );
   const guideKey = guideRunKey(environmentId, reference);
   const pageTab = useGuideRunStore((state) =>
-    tabOnPage && state.pageDetailTab?.key === guideKey ? state.pageDetailTab.tab : null,
+    tabOnPage ? (state.pageDetailTabs[guideKey] ?? null) : null,
   );
   const requestedTab = tabOnPage ? (pageTab ?? initialTab) : selectedTab;
   const isTabAvailable = (value: PullRequestDetailTab) =>
@@ -625,8 +628,16 @@ export function PullRequestDetailPanel({
         description: error.message,
       }),
   });
+  const backgroundThread = use(BackgroundThreadContext);
   const copyFromShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!shortcutsEnabled || event.defaultPrevented || isCommandPaletteOpen()) return;
+    if (
+      !shortcutsEnabled ||
+      backgroundThread ||
+      event.defaultPrevented ||
+      isCommandPaletteOpen() ||
+      (event.target instanceof Element && event.target.closest("[data-keybinding-capture]"))
+    )
+      return;
     const command = resolveShortcutCommand(event, keybindings, {
       context: getShortcutContext(),
     });
@@ -645,10 +656,11 @@ export function PullRequestDetailPanel({
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown capture listener for the copy-number shortcut
   useEffect(() => {
+    if (!shortcutsEnabled || backgroundThread) return;
     const onKeyDown = (event: KeyboardEvent) => copyFromShortcut(event);
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, []);
+  }, [backgroundThread, shortcutsEnabled]);
   const autoMergeKey = `${pullRequestKey}:${detail?.autoMergeMethod ?? ""}`;
   const [seenAutoMergeKey, setSeenAutoMergeKey] = useState<string | null>(null);
   if (seenAutoMergeKey !== autoMergeKey) {
@@ -664,7 +676,7 @@ export function PullRequestDetailPanel({
   const markdownContext = pullRequestMarkdownContext(detail, threadRef);
   const authorProfileUrl =
     detail?.author && repositoryUrl !== null
-      ? hostClient.authorProfileUrl(detail.author.login, repositoryUrl)
+      ? hostClient.authorProfileUrl(detail.author, repositoryUrl)
       : null;
   const checkoutCommand = handoffSummary
     ? pullRequestCheckoutCommand(
@@ -1101,6 +1113,7 @@ export function PullRequestDetailPanel({
       return;
     }
     setHandoff(kind);
+    let cancelled = false;
     const toastId = toastManager.add({
       type: "loading",
       title: m(
@@ -1109,6 +1122,9 @@ export function PullRequestDetailPanel({
           { term: changeRequestTermKind(terminology) },
         ),
       ),
+      onClose: () => {
+        cancelled = true;
+      },
     });
     const projectRef = scopeProjectRef(
       actingEnvironmentId,
@@ -1119,6 +1135,10 @@ export function PullRequestDetailPanel({
       (session) => session,
       () => null,
     );
+    if (cancelled) {
+      setHandoff(null);
+      return;
+    }
     if (opened === null) {
       setHandoff(null);
       toastManager.update(toastId, {
@@ -1128,13 +1148,22 @@ export function PullRequestDetailPanel({
       });
       return;
     }
-    const prepared = await prepareThread.run({
-      reference: handoffSummary.url,
-      mode,
-      threadId: opened.threadId,
-    });
+    const prepared = await prepareDraftCheckout(
+      opened.draftId,
+      projectRef,
+      prepareThread.run({
+        reference: handoffSummary.url,
+        mode,
+        threadId: opened.threadId,
+      }),
+      () => cancelled,
+    );
+    setHandoff(null);
+    if (cancelled || prepared._tag === "Cancelled") {
+      if (!cancelled) toastManager.close(toastId);
+      return;
+    }
     if (prepared._tag === "Failure") {
-      setHandoff(null);
       toastManager.update(toastId, {
         type: "error",
         title: m(
@@ -1149,37 +1178,6 @@ export function PullRequestDetailPanel({
       });
       return;
     }
-    const pointed = await newThread(projectRef, {
-      branch: prepared.value.branch,
-      worktreePath: prepared.value.worktreePath,
-      envMode: prepared.value.worktreePath === null ? "local" : "worktree",
-    }).then(
-      (session) => session,
-      () => null,
-    );
-    if (pointed === null) {
-      setHandoff(null);
-      // Sending after failed rebinding would use the previous checkout.
-      toastManager.update(toastId, {
-        type: "error",
-        title: m(msg("Checked out, but the thread stayed where it was")),
-        description: m(
-          msg(
-            "The checkout is ready on `{branch}`. Point a thread at it from the branch picker, then ask again.",
-            { branch: prepared.value.branch },
-          ),
-        ),
-      });
-      return;
-    }
-    // The draft carries the pull request until its first send makes it a thread, which links it.
-    useComposerDraftStore.getState().setDraftThreadContext(pointed.draftId, {
-      checkoutPullRequest: {
-        url: prepared.value.pullRequest.url,
-        branch: prepared.value.branch,
-      },
-    });
-    setHandoff(null);
     if (task === null) {
       toastManager.update(
         toastId,
@@ -1210,9 +1208,7 @@ export function PullRequestDetailPanel({
       );
       return;
     }
-    // The task goes on the checkout draft: if the user typed into `opened` while the
-    // checkout ran, that is no longer the draft the user is looking at.
-    await openThreadWithTask(projectRef, task, pointed);
+    await openThreadWithTask(projectRef, task, opened);
     toastManager.update(
       toastId,
       prepared.value.isOnPullRequestHead

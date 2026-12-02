@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -476,6 +476,27 @@ describe("BrowserSession", () => {
         storages: ["cookies", "localstorage", "indexdb", "serviceworkers", "cachestorage"],
       });
       assert.strictEqual(vi.mocked(other.clearStorageData).mock.calls.length, 0);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("cuts a long certificate name without splitting an emoji", () =>
+    Effect.gen(function* () {
+      const browserSessions = yield* BrowserSession.BrowserSession;
+      const partition = yield* browserSessions.getPartition("scope-a");
+      yield* browserSessions.getSession("scope-a");
+      const browserSession = sessions.get(partition);
+
+      showMessageBox.mockReset();
+      showMessageBox.mockReturnValue(1);
+      const longName = `${"a".repeat(119)}\u{1F600} dev certificate`;
+      const prompt = certificateError(browserSession, {
+        url: "https://localhost:18443/",
+        certificate: { ...selfSignedCertificate, subjectName: longName },
+      });
+      assert.isFalse(yield* prompt.trusted);
+      const detail = showMessageBox.mock.calls[0]?.[0].detail ?? "";
+      const issuedTo = detail.split("\n").find((line) => line.startsWith("Issued to: "));
+      assert.strictEqual(issuedTo, `Issued to: ${"a".repeat(119)}…`);
     }).pipe(Effect.provide(layer)),
   );
 

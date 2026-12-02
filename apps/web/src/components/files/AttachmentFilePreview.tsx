@@ -284,6 +284,11 @@ export function AttachmentFilePreview(props: {
     });
   };
 
+  const basename = props.name.split(/[\\/]/).at(-1) ?? "";
+  const dotIndex = basename.lastIndexOf(".");
+  const extension =
+    dotIndex > 0 && dotIndex < basename.length - 1 ? basename.slice(dotIndex + 1) : null;
+
   const body = failure ? (
     <FileSurfaceFailure
       message={failure}
@@ -309,7 +314,12 @@ export function AttachmentFilePreview(props: {
     <FileSurfaceLoading />
   ) : needsText && content ? (
     delimiter && rendered ? (
-      <DelimitedTablePreview name={props.name} text={content.text} delimiter={delimiter} />
+      <DelimitedTablePreview
+        name={props.name}
+        text={content.text}
+        truncated={content.truncated}
+        delimiter={delimiter}
+      />
     ) : kind === "mermaid" && rendered ? (
       <Suspense fallback={<FileSurfaceLoading />}>
         <MermaidFilePreview text={content.text} />
@@ -396,12 +406,12 @@ export function AttachmentFilePreview(props: {
         <T>No preview for this file</T>
       </p>
       <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-        {props.name.split(".").at(-1) ? (
+        {extension ? (
           <T>
-            Save it to open in an app that supports <Var>{props.name.split(".").at(-1)}</Var> files.
+            Save it to open in an app that supports <Var>{extension}</Var> files.
           </T>
         ) : (
-          <T>Save it to open in an app that supports this format files.</T>
+          <T>Save it to open in an app that supports this format.</T>
         )}
       </p>
     </div>
@@ -448,7 +458,7 @@ export function AttachmentFilePreview(props: {
             <WrapTextIcon className="size-3.5" />
           </FileSurfaceAction>
         ) : null}
-        {content || streamsText ? (
+        {failure === null && (content || streamsText) ? (
           <FileSurfaceAction
             label={
               isCopied
