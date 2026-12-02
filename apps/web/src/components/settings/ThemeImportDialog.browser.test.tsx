@@ -1,8 +1,11 @@
+import { getTranslationsSnapshot, GTProvider } from "gt-react";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
+import { initializeI18n } from "../../i18n/initializeI18n";
+import { setActiveLocale } from "../../i18n/messages";
 import {
   CUSTOM_THEMES_STORAGE_KEY,
   getCustomThemes,
@@ -64,6 +67,40 @@ describe("ThemeImportDialog", () => {
     );
   });
 
+  // The count uses the host locale, not the UI language.
+  const compact = (count: number) =>
+    new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(
+      count,
+    );
+  it.each([
+    ["en", 1, "acme · 1 download"],
+    ["ru", 475_001, `acme · Скачиваний: ${compact(475_001)}`],
+  ])("counts %s theme downloads (%d)", async (locale, downloadCount, line) => {
+    searchOpenVsxThemes.mockReset();
+    searchOpenVsxThemes.mockResolvedValue([{ ...extension, downloadCount }]);
+    const translations = await getTranslationsSnapshot(locale);
+    using _locale = {
+      [Symbol.dispose]() {
+        // GTProvider leaves its locale in a cookie; this sets it back to English.
+        initializeI18n(() => {});
+      },
+    };
+    await using _screen = await render(
+      <GTProvider locale={locale} translations={translations}>
+        <ThemeImportDialog
+          open
+          onOpenChange={() => {}}
+          onImported={() => true}
+          onImportedMany={() => {}}
+        />
+      </GTProvider>,
+    );
+
+    await userEvent.fill(page.getByRole("searchbox"), "night");
+
+    await expect.element(page.getByText(line, { exact: true })).toBeVisible();
+  });
+
   it("clears the search on Escape before closing the dialog", async () => {
     searchOpenVsxThemes.mockReset();
     searchOpenVsxThemes.mockResolvedValue([]);
@@ -93,6 +130,24 @@ describe("ThemeImportDialog", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("clears a stale import error when Theme JSON is edited", async () => {
+    await using _screen = await render(
+      <ThemeImportDialog
+        open
+        onOpenChange={() => {}}
+        onImported={() => true}
+        onImportedMany={() => {}}
+      />,
+    );
+    const editor = page.getByRole("textbox", { name: "Theme JSON" });
+    await userEvent.fill(editor, "{");
+    await page.getByRole("button", { name: "Add theme", exact: true }).click();
+    await expect.element(page.getByRole("alert")).toBeVisible();
+
+    await userEvent.fill(editor, "{}");
+    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   });
 });
 
@@ -152,6 +207,27 @@ it.each(["Update existing", "Keep both"])(
   },
 );
 
+it("does not name a kept batch copy after an earlier single file", async () => {
+  using _themes = isolateThemes();
+  installCustomTheme(parseThemeFile(theme("Dusk")));
+  await using _screen = await render(
+    <ThemeImportDialog
+      open
+      onOpenChange={() => {}}
+      onImported={() => true}
+      onImportedMany={() => {}}
+    />,
+  );
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await userEvent.upload(input, themeFile("Unrelated"));
+  await expect.element(page.getByText("Unrelated.json")).toBeVisible();
+  await userEvent.upload(input, [themeFile("Dawn"), themeFile("Dusk", "#f97316")]);
+  await expect.element(page.getByText("Already installed")).toBeVisible();
+  await page.getByRole("button", { name: "Keep both" }).click();
+
+  expect(getCustomThemes().map((theme) => theme.label)).toEqual(["Dusk", "Dawn", "Dusk (1)"]);
+});
+
 function isolateThemes() {
   const previous = localStorage.getItem(CUSTOM_THEMES_STORAGE_KEY);
   localStorage.removeItem(CUSTOM_THEMES_STORAGE_KEY);
@@ -164,6 +240,34 @@ function isolateThemes() {
     },
   };
 }
+
+it("keeps a numbered copy when the theme name expands in its ID", async () => {
+  using _themes = isolateThemes();
+  const name = "İstanbul İncisi İzmir İskenderun İnegöl İpsala";
+  const original = installCustomTheme(parseThemeFile(theme(name)));
+  const updated = theme(name, "#f97316");
+  await using _screen = await render(
+    <ThemeImportDialog
+      open
+      onOpenChange={() => {}}
+      onImported={() => true}
+      onImportedMany={() => {}}
+    />,
+  );
+
+  await userEvent.fill(page.getByRole("textbox", { name: "Theme JSON" }), JSON.stringify(updated));
+  await page.getByRole("button", { name: "Add theme", exact: true }).click();
+  await expect.element(page.getByText("Already installed")).toBeVisible();
+  await page.getByRole("button", { name: "Keep both" }).click();
+
+  const themes = getCustomThemes();
+  expect(themes).toHaveLength(2);
+  expect(themes.find(({ id }) => id === original.id)).toEqual(original);
+  expect(themes.find(({ id }) => id !== original.id)).toMatchObject({
+    label: "İstanbul İncisi İzmir İskenderun İnegöl İ (1)",
+    colors: parseThemeFile(updated).colors,
+  });
+});
 
 it("sizes an oversized theme file just under 1 MB as 1.00 MB", async () => {
   using _themes = isolateThemes();
@@ -185,6 +289,41 @@ it("sizes an oversized theme file just under 1 MB as 1.00 MB", async () => {
     .element(page.getByText(/^That file is/))
     .toHaveTextContent(
       "That file is 1.00 MB. Theme files are only a few KB, so this one was not read (limit 256 KB).",
+    );
+});
+
+it("names an oversized file in a batch import in the UI language", async () => {
+  using _themes = isolateThemes();
+  const translations = await getTranslationsSnapshot("de");
+  // Mirrors the runtime: `m()` reads the active locale once its catalog is loaded.
+  setActiveLocale("de");
+  using _locale = {
+    [Symbol.dispose]() {
+      setActiveLocale("en");
+      // GTProvider leaves its locale in a cookie; this sets it back to English.
+      initializeI18n(() => {});
+    },
+  };
+  await using _screen = await render(
+    <GTProvider locale="de" translations={translations}>
+      <ThemeImportDialog
+        open
+        onOpenChange={() => {}}
+        onImported={() => true}
+        onImportedMany={() => {}}
+      />
+    </GTProvider>,
+  );
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await userEvent.upload(input, [
+    themeFile("Dawn"),
+    new File(["x".repeat(1_048_100)], "huge.json", { type: "application/json" }),
+  ]);
+
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent(
+      "huge.json: Diese Datei ist 1.00 MB groß. Design-Dateien haben nur wenige KB, daher wurde sie nicht gelesen (Limit 256 KB).",
     );
 });
 
@@ -274,6 +413,34 @@ describe("ThemeImportDialog JSONC imports", () => {
 
     expect(getCustomThemes().map((theme) => theme.label)).toEqual(["JSONC Night"]);
     expect(themeColorToHex(getCustomThemes()[0]!.colors.canvas)).toBe("#002b36");
+  });
+
+  it("refuses pasted multibyte JSON over the byte limit", async () => {
+    using _themes = isolateThemes();
+    await using _screen = await render(
+      <ThemeImportDialog
+        open
+        onOpenChange={() => {}}
+        onImported={() => true}
+        onImportedMany={() => {}}
+      />,
+    );
+    const json = JSON.stringify({
+      version: 1,
+      name: "Dusk",
+      appearance: "dark",
+      colors: { accent: "#336699" },
+      notes: "語".repeat(90_000),
+    });
+    await page.getByRole("textbox", { name: "Theme JSON" }).fill(json);
+    await page.getByRole("button", { name: "Add theme", exact: true }).click();
+
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(
+        "That file is 264 KB. Theme files are only a few KB, so this one was not read (limit 256 KB).",
+      );
+    expect(getCustomThemes()).toEqual([]);
   });
 
   it("imports each VS Code JSONC theme in a file batch", async () => {

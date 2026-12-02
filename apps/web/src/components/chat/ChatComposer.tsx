@@ -1496,13 +1496,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerDraftTarget,
     attachmentDraftTarget,
     attachmentTargetKey,
-    attachmentTargetKeyRef,
     questionAttachmentTarget,
     pendingUserInputs,
     composerContextRecords,
     composerImages,
-    composerFilesRef,
-    promptRef,
     pendingThreadImportsRef,
     addComposerFilesToDraft,
     removedQueuedAttachments: activeRemovedEditingQueuedAttachments,
@@ -2034,6 +2031,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const submitAfterPreparingImages = useSubmitAfterPreparingImages(
     attachmentTargetKey,
     submissionBlocked,
+    JSON.stringify([
+      activePendingProgress?.customAnswer ?? "",
+      activePendingProgress?.selectedOptionValues ?? [],
+    ]),
+    [...composerImages, ...composerFiles].map((attachment) => attachment.id),
   );
   // The pending Submit button follows the answer's own blockers, matching submitComposer.
   const primaryActionSendDisabledReason =
@@ -2474,7 +2476,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const handleSubmitMessage = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     const running = phase === "running" || phase === "connecting";
-    const alternateModifier = event.metaKey || event.ctrlKey;
+    const alternateModifier = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
     submitComposer(
       event,
       resolveComposerDispatchMode({

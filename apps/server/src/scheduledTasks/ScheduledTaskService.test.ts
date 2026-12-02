@@ -426,7 +426,10 @@ it.effect.each([
   { status: "failed", error: "Weekly usage limit reached", heldWarning: true },
   { status: "interrupted", error: "The run was stopped.", heldWarning: false },
   { status: "cancelled", error: "The run was cancelled.", heldWarning: false },
-] as const)("a run that ends $status after its message was accepted records it", (outcome) =>
+  { status: "completed", error: null, heldWarning: true },
+  // Promoted to steer the active run: its own run is cancelled, its message joins run:1.
+  { status: "cancelled", error: null, heldWarning: true, messageRunId: "run:1" },
+] as const)("an accepted run that ends $status (held: $heldWarning) records it", (outcome) =>
   Effect.gen(function* () {
     const projectId = ProjectId.make("project:test");
     const ended = yield* Deferred.make<void>();
@@ -449,7 +452,12 @@ it.effect.each([
                       { id: "run:1", status: "completed", userMessageId: "message:earlier" },
                       { ...run, userMessageId },
                     ],
-                    messages: [{ id: userMessageId, runId: "run:2" }],
+                    messages: [
+                      {
+                        id: userMessageId,
+                        runId: "messageRunId" in outcome ? outcome.messageRunId : "run:2",
+                      },
+                    ],
                     turnItems: [
                       {
                         type: "error",
@@ -820,6 +828,59 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
       });
       assert.equal(cleared.task.threadId, null);
       assert.equal(cleared.task.threadMode, "continue");
+    }).pipe(Effect.provide(layer));
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("an unbound task's launch carries its name as a chosen title", () =>
+  Effect.gen(function* () {
+    const launchInputs = yield* Ref.make<
+      Array<{ readonly title: string; readonly titleRenamed: boolean | undefined }>
+    >([]);
+    const launched = ThreadId.make("thread:named-task");
+    const layer = ScheduledTaskService.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          ManagedPolicy.layerTest(),
+          Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+            launch: (input) =>
+              Ref.update(launchInputs, (all) => [
+                ...all,
+                { title: input.title, titleRenamed: input.titleRenamed },
+              ]).pipe(Effect.as({ threadId: launched, resumed: false } as never)),
+          }),
+          Layer.mock(ThreadManagementService.ThreadManagementService)({}),
+          Layer.mock(SecretRequests.SecretRequests)({}),
+          Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+            namedProjectsRoot: "/projects",
+            isScratchProject: () => Effect.succeed(false),
+          }),
+          NodeCrypto.layer,
+          Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
+        ),
+      ),
+    );
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const id = ScheduledTaskId.make("task:named");
+      yield* service.upsert({
+        id,
+        title: "Nightly triage",
+        prompt: "Triage new issues",
+        enabled: true,
+        schedule: { type: "interval", everyMs: 60_000 },
+        projectId: ProjectId.make("project:test"),
+        workspaceStrategy: { type: "root" },
+        modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        threadMode: "new_thread",
+      } as const);
+      yield* service.runNow({ id });
+
+      assert.deepEqual(yield* Ref.get(launchInputs), [
+        { title: "Nightly triage", titleRenamed: true },
+      ]);
     }).pipe(Effect.provide(layer));
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );

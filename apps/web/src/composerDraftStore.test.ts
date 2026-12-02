@@ -613,6 +613,31 @@ describe("composerDraftStore terminal contexts", () => {
     expect(draft?.terminalContexts.map((context) => context.id)).toEqual(["ctx-1"]);
   });
 
+  it("keeps two selections of the same terminal rows that hold different text", () => {
+    const first = makeTerminalContext({
+      id: "ctx-1",
+      lineStart: 7,
+      lineEnd: 7,
+      text: "error: foo",
+    });
+    const second = makeTerminalContext({
+      id: "ctx-2",
+      lineStart: 7,
+      lineEnd: 7,
+      text: "hint: bar",
+    });
+
+    const store = useComposerDraftStore.getState();
+    expect(store.insertTerminalContext(threadRef, "", first, 0)).toBe(true);
+    expect(store.insertTerminalContext(threadRef, "", second, 1)).toBe(true);
+
+    const draft = draftFor(threadId, TEST_ENVIRONMENT_ID);
+    expect(draft?.terminalContexts.map((context) => context.text)).toEqual([
+      "error: foo",
+      "hint: bar",
+    ]);
+  });
+
   it("inserts terminal contexts at the requested inline prompt position", () => {
     const first = makeTerminalContext({ id: "ctx-1" });
     const second = makeTerminalContext({
@@ -1226,6 +1251,20 @@ describe("composerDraftStore project draft thread mapping", () => {
       worktreePath: null,
       envMode: "worktree",
       startFromOrigin: true,
+    });
+  });
+
+  it("keeps a picked workspace marked as picked when a draft moves environment", () => {
+    const store = useComposerDraftStore.getState();
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId, envMode: "local" });
+    store.setDraftThreadContext(draftId, { envMode: "local", workspaceExplicit: true });
+
+    store.setDraftThreadContext(draftId, { projectRef: remoteProjectRef });
+
+    expect(useComposerDraftStore.getState().getDraftThread(draftId)).toMatchObject({
+      environmentId: OTHER_TEST_ENVIRONMENT_ID,
+      envMode: "local",
+      workspaceExplicit: true,
     });
   });
 

@@ -26,12 +26,22 @@ describe("parseGrepOutput", () => {
         preview: "(Results are truncated. Consider using a more specific path or pattern.)",
       },
     ]);
+    expect(
+      parseGrepOutput("Found 1 matches\n/tmp/a:12:b.txt:\n  Line 2: needle second\n", "/tmp"),
+    ).toEqual([{ fileName: "/tmp/a:12:b.txt", line: 2, preview: "needle second" }]);
   });
 
   it("reads ripgrep's inline and heading forms", () => {
     expect(parseGrepOutput("src/a.ts:4:const a = 1;\nC:\\w\\b.ts:9:b: 2", ".")).toEqual([
       { fileName: "src/a.ts", line: 4, preview: "const a = 1;" },
       { fileName: "C:\\w\\b.ts", line: 9, preview: "b: 2" },
+    ]);
+    expect(parseGrepOutput("/tmp/a:12:b.txt:", "/tmp")).toEqual([
+      { fileName: "/tmp/a", line: 12, preview: "b.txt:" },
+    ]);
+    expect(parseGrepOutput("a.ts:1:needle:\nLine 2:3:needle", ".")).toEqual([
+      { fileName: "a.ts", line: 1, preview: "needle:" },
+      { fileName: "Line 2", line: 3, preview: "needle" },
     ]);
     expect(parseGrepOutput("src/a.ts\n4:  const a = 1;\n7:a();", ".")).toEqual([
       { fileName: "src/a.ts", line: 4, preview: "  const a = 1;" },
@@ -80,5 +90,15 @@ describe("parseGrepOutput", () => {
     const results = parseGrepOutput(`a.ts:1:x\n(${"n".repeat(9_000)})`, ".");
     expect(results?.[0]).toEqual({ fileName: "a.ts", line: 1, preview: "x" });
     expect(results?.[1]?.preview?.length).toBe(500);
+  });
+
+  it.each([
+    [498, `(${"x".repeat(498)}`],
+    [497, `(${"x".repeat(497)}🚀`],
+  ])("keeps whole characters when truncating a note with %i padding units", (padding, preview) => {
+    expect(parseGrepOutput(`a.ts:1:hit\n(${"x".repeat(padding)}🚀)`, ".")).toEqual([
+      { fileName: "a.ts", line: 1, preview: "hit" },
+      { fileName: ".", preview },
+    ]);
   });
 });

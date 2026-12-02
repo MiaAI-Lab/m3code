@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { applyPullRequestDraftFilterChange, parsePullRequestQuery } from "./pullRequestQuery.ts";
+import {
+  applyPullRequestFilterChange,
+  parsePullRequestQuery,
+  pullRequestMenuFilters,
+} from "./pullRequestQuery.ts";
 
 describe("reading qualifiers out of a typed query", () => {
   it("keeps quoted values whole and separates negation", () => {
@@ -34,6 +38,15 @@ describe("reading qualifiers out of a typed query", () => {
       checks: "failing",
     });
     expect(parsePullRequestQuery("-draft:true").filters).toEqual({ draft: "hide" });
+    expect(
+      ["is:pr is:open is:draft", "-IS:DRAFT", "draft:false is:draft"].map((query) =>
+        parsePullRequestQuery(query),
+      ),
+    ).toEqual([
+      { text: "", filters: { draft: "only" } },
+      { text: "", filters: { draft: "hide" } },
+      { text: "", filters: { draft: "only" } },
+    ]);
   });
 
   it("leaves an unknown value and a stray colon as text, and reads an unknown key as a label", () => {
@@ -82,6 +95,18 @@ describe("reading qualifiers out of a typed query", () => {
     expect(parsed.filters.labels?.[1]).toEqual(["x".repeat(200)]);
     expect(parsed.filters.author).toBe("x".repeat(200));
     expect(parsed.text).toBe("fix ".repeat(50).trim());
+
+    const prefix = "x".repeat(199);
+    const split = `${prefix}😀`;
+    expect(parsePullRequestQuery(split).text).toBe(prefix);
+    expect(parsePullRequestQuery(`${"x".repeat(198)}😀x`).text).toBe(`${"x".repeat(198)}😀`);
+    expect(parsePullRequestQuery(`label:${split} -label:${split} author:${split}`).filters).toEqual(
+      {
+        labels: [[prefix]],
+        excludedLabels: [prefix],
+        author: prefix,
+      },
+    );
   });
 });
 
@@ -98,11 +123,19 @@ describe("colon-namespaced labels typed as a search", () => {
 
   it("leaves a name that already carries its own namespace alone", () => {
     expect(parsePullRequestQuery("size:S,size:XS").filters.labels).toEqual([["size:S", "size:XS"]]);
+    expect(parsePullRequestQuery("security:cve:critical,area:web,low").filters.labels).toEqual([
+      ["security:cve:critical", "area:web", "security:low"],
+    ]);
+    expect(parsePullRequestQuery("size:,area:web").filters.labels).toEqual([["area:web"]]);
   });
 
   // regression: #19934 negated key:value qualifiers become namespaced label exclusions
   it("excludes one the same way", () => {
     expect(parsePullRequestQuery("-size:XXL").filters.excludedLabels).toEqual(["size:XXL"]);
+    expect(parsePullRequestQuery("-security:cve:critical").filters.excludedLabels).toEqual([
+      "security:cve:critical",
+    ]);
+    expect(parsePullRequestQuery("-size:,area:web").filters.excludedLabels).toEqual(["area:web"]);
     expect(parsePullRequestQuery("-size:S,XS").filters.excludedLabels).toEqual([
       "size:S",
       "size:XS",
@@ -133,17 +166,13 @@ describe("colon-namespaced labels typed as a search", () => {
   });
 });
 
-describe("changing the draft menu after typing a qualifier", () => {
+describe("changing a menu filter after typing its qualifier", () => {
   it("replaces or clears a typed draft qualifier and keeps the rest of the query", () => {
     expect(
-      applyPullRequestDraftFilterChange(
-        'draft:false fix label:"needs design"',
-        {},
-        { draft: "only" },
-      ),
+      applyPullRequestFilterChange('draft:false fix label:"needs design"', {}, { draft: "only" }),
     ).toEqual({ query: 'fix label:"needs design"', filters: { draft: "only" } });
     expect(
-      applyPullRequestDraftFilterChange('draft:true "draft:false" fix', { draft: "only" }, {}),
+      applyPullRequestFilterChange('draft:true "draft:false" fix', { draft: "only" }, {}),
     ).toEqual({
       query: '"draft:false" fix',
       filters: {},
@@ -152,11 +181,53 @@ describe("changing the draft menu after typing a qualifier", () => {
 
   it("keeps the typed query and the stored menu draft when another filter changes", () => {
     expect(
-      applyPullRequestDraftFilterChange(
+      applyPullRequestFilterChange(
         "draft:false fix",
         { draft: "only" },
         { draft: "hide", checks: "passing" },
       ),
     ).toEqual({ query: "draft:false fix", filters: { draft: "only", checks: "passing" } });
+  });
+
+  it("replaces or clears a typed checks or status qualifier", () => {
+    expect(applyPullRequestFilterChange("checks:passing fix", {}, { checks: "failing" })).toEqual({
+      query: "fix",
+      filters: { checks: "failing" },
+    });
+    expect(
+      applyPullRequestFilterChange(
+        'status:success "checks:passing" fix',
+        { checks: "failing" },
+        {},
+      ),
+    ).toEqual({ query: '"checks:passing" fix', filters: {} });
+  });
+
+  it("replaces a typed review qualifier and leaves the other typed qualifiers alone", () => {
+    expect(
+      applyPullRequestFilterChange(
+        "review:approved checks:failing draft:true fix",
+        {},
+        { review: "none", checks: "failing", draft: "only" },
+      ),
+    ).toEqual({ query: "checks:failing draft:true fix", filters: { review: "none" } });
+  });
+
+  it("keeps text the tokenizer skips, like an unclosed quote, when it strips a qualifier", () => {
+    expect(
+      applyPullRequestFilterChange('checks:passing "size:XL', {}, { checks: "failing" }).query,
+    ).toBe('"size:XL');
+    expect(
+      applyPullRequestFilterChange("fix  review:approved   wip", {}, { review: "none" }).query,
+    ).toBe("fix  wip");
+  });
+
+  it("shows typed qualifiers in place of the stored menu values", () => {
+    expect(
+      pullRequestMenuFilters(
+        parsePullRequestQuery("status:success review:none label:bug fix").filters,
+        { checks: "failing", draft: "hide", labels: [["wip"]] },
+      ),
+    ).toEqual({ checks: "passing", review: "none", draft: "hide", labels: [["wip"]] });
   });
 });
