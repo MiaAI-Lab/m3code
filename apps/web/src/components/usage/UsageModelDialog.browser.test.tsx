@@ -114,6 +114,7 @@ function ModelDialogOnUsage({ input }: { readonly input: UsageSummaryInput }) {
   return (
     <UsageModelDialog
       model={model}
+      localModels={new Set()}
       environments={shown.environments}
       metric="cost"
       chartWindow={{
