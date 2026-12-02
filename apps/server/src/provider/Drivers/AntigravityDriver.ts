@@ -575,6 +575,7 @@ export const AntigravityDriver: ProviderDriver<
 
     const usage = yield* makeAntigravityUsageProbe({
       profileDirectory,
+      userHome,
       authMethod: auth.authMethod,
       baseEnv: processEnvironment,
       resolveExecutable: installation
