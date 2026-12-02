@@ -127,8 +127,8 @@ function formatProcessType(
 ): string {
   if (process.depth > 0) return resolve(msg("Subprocess"));
   if (/\b(codex|claude|opencode|cursor)\b/i.test(process.command))
-    return resolve(msg("Agent", { $context: "process type" }));
-  return resolve(msg("Process", { $context: "process type" }));
+    return resolve(msg({ context: "process type" })`Agent`);
+  return resolve(msg({ context: "process type" })`Process`);
 }
 
 function ProcessNameCell({
@@ -153,7 +153,7 @@ function ProcessNameCell({
         <Button
           size="icon-micro"
           variant="ghost-muted"
-          aria-label={isExpanded ? gt("Collapse {name}", { name }) : gt("Expand {name}", { name })}
+          aria-label={isExpanded ? gt`Collapse ${{ name }}` : gt`Expand ${{ name }}`}
           onClick={() => onToggle(process.pid)}
         >
           {isExpanded ? (
@@ -275,7 +275,7 @@ function ProcessDiagnosticsTable({
             {visibleProcesses.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-4 text-xs text-muted-foreground sm:px-5">
-                  {emptyLabel ?? gt("No live descendant processes found.")}
+                  {emptyLabel ?? gt`No live descendant processes found.`}
                 </td>
               </tr>
             ) : null}
@@ -345,8 +345,8 @@ function ResourceHistoryProcessNameCell({
       style={{ paddingLeft: `${Math.min(visualDepth, 6) * 10}px` }}
       aria-label={
         process.isServerRoot
-          ? gt("Root process {name}", { name })
-          : gt("Child process {name}", { name })
+          ? gt`Root process ${{ name }}`
+          : gt`Child process ${{ name }}`
       }
     >
       <span className="size-5 shrink-0" aria-hidden="true" />
@@ -390,10 +390,7 @@ function ProcessResourceHistoryChart({
                 <div className="flex h-full min-w-1 flex-1 items-end">
                   <div className="relative h-full w-full">
                     <span className="sr-only">
-                      {gt("Average CPU {average}%, peak CPU {peak}%", {
-                        average: bucket.avgCpuPercent.toFixed(1),
-                        peak: bucket.maxCpuPercent.toFixed(1),
-                      })}
+                      {gt`Average CPU ${{ average: bucket.avgCpuPercent.toFixed(1) }}%, peak CPU ${{ peak: bucket.maxCpuPercent.toFixed(1) }}%`}
                     </span>
                     <div
                       className="absolute inset-x-0 bottom-0 rounded-t-sm bg-foreground/15 transition-colors"
@@ -406,10 +403,7 @@ function ProcessResourceHistoryChart({
                   </div>
                 </div>
               }
-              label={gt("Avg {average}%, peak {peak}%", {
-                average: bucket.avgCpuPercent.toFixed(1),
-                peak: bucket.maxCpuPercent.toFixed(1),
-              })}
+              label={gt`Avg ${{ average: bucket.avgCpuPercent.toFixed(1) }}%, peak ${{ peak: bucket.maxCpuPercent.toFixed(1) }}%`}
             />
           );
         })}
@@ -428,7 +422,7 @@ function ResourceHistoryWindowSelector({
   const gt = useGT();
   return (
     <ToggleGroup
-      aria-label={gt("Process history period")}
+      aria-label={gt`Process history period`}
       variant="segmented"
       value={[String(selectedWindowMs)]}
       onValueChange={(next) => {
@@ -592,7 +586,7 @@ function DiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null 
           ago
         </T>
       ) : (
-        gt("Checked {time}", { time: relative.value })
+        gt`Checked ${{ time: relative.value }}`
       )}
     </span>
   );
@@ -710,18 +704,18 @@ function DiagnosticsSettingsBody() {
       let confirmed = false;
       try {
         confirmed = await ensureLocalApi().dialogs.confirm(
-          gt("Send SIGKILL to process {pid}? This cannot be handled by the process.", { pid }),
+          gt`Send SIGKILL to process ${{ pid }}? This cannot be handled by the process.`,
           { variant: "destructive" },
         );
       } catch (error) {
         clearSignaling();
         toastManager.add({
           type: "error",
-          title: gt("Could not confirm signal"),
+          title: gt`Could not confirm signal`,
           description:
             error instanceof Error
               ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
-              : gt("Failed to send {signal}.", { signal }),
+              : gt`Failed to send ${{ signal }}.`,
         });
         return;
       }
@@ -747,11 +741,11 @@ function DiagnosticsSettingsBody() {
         const error = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: gt("Could not send {signal}", { signal }),
+          title: gt`Could not send ${{ signal }}`,
           description:
             error instanceof Error
               ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
-              : gt("Failed to send {signal}.", { signal }),
+              : gt`Failed to send ${{ signal }}.`,
         });
       }
       return;
@@ -762,18 +756,16 @@ function DiagnosticsSettingsBody() {
       if (isStaleProcessSignalMessage(message)) {
         toastManager.add({
           type: "info",
-          title: gt("Process already exited"),
-          description: gt(
-            "The process is not a child of the T3 Server. It might already have exited.",
-          ),
+          title: gt`Process already exited`,
+          description: gt`The process is not a child of the T3 Server. It might already have exited.`,
         });
         return;
       }
 
       toastManager.add({
         type: "error",
-        title: gt("Could not send {signal}", { signal }),
-        description: message ?? gt("Failed to send {signal}.", { signal }),
+        title: gt`Could not send ${{ signal }}`,
+        description: message ?? gt`Failed to send ${{ signal }}.`,
       });
       return;
     }
@@ -788,9 +780,9 @@ function DiagnosticsSettingsBody() {
       <SettingsPageContainer>
         <p className="text-sm text-muted-foreground">
           {environmentId === null
-            ? gt("Connect an environment to see diagnostics.")
+            ? gt`Connect an environment to see diagnostics.`
             : diagnosticsAccess.isPending
-              ? gt("Checking diagnostics access…")
+              ? gt`Checking diagnostics access…`
               : diagnosticsAccess.error}
         </p>
       </SettingsPageContainer>
@@ -802,13 +794,13 @@ function DiagnosticsSettingsBody() {
       <ResourceMonitorDiagnostics environmentId={environmentId} />
 
       <SettingsSection
-        title={gt("Live Processes")}
+        title={gt`Live Processes`}
         headerAction={
           <div className="flex items-center gap-1.5">
             <DiagnosticsLastChecked checkedAt={processData?.readAt ?? null} />
             <DiagnosticsRefreshButton
               isPending={isProcessPending}
-              label={gt("Refresh process diagnostics")}
+              label={gt`Refresh process diagnostics`}
               onClick={refreshProcesses}
             />
           </div>
@@ -816,25 +808,21 @@ function DiagnosticsSettingsBody() {
       >
         <StatsGrid>
           <StatBlock
-            label={gt("Child Processes")}
+            label={gt`Child Processes`}
             value={processData ? formatCount(processData.processCount) : "..."}
           />
           <StatBlock
-            label={gt("CPU")}
+            label={gt`CPU`}
             value={processData ? `${processData.totalCpuPercent.toFixed(1)}%` : "..."}
-            tooltip={gt(
-              "Total CPU across live child processes of the current server process. The desktop shell and other parent processes are not included.",
-            )}
+            tooltip={gt`Total CPU across live child processes of the current server process. The desktop shell and other parent processes are not included.`}
           />
           <StatBlock
-            label={gt("Memory")}
+            label={gt`Memory`}
             value={processData ? formatBytes(processData.totalRssBytes) : "..."}
-            tooltip={gt(
-              "Total resident memory across live child processes of the current server process. The desktop shell and other parent processes are not included.",
-            )}
+            tooltip={gt`Total resident memory across live child processes of the current server process. The desktop shell and other parent processes are not included.`}
           />
           <StatBlock
-            label={gt("Server PID")}
+            label={gt`Server PID`}
             value={processData ? String(processData.serverPid) : "..."}
           />
         </StatsGrid>
@@ -861,14 +849,14 @@ function DiagnosticsSettingsBody() {
           onSignal={signalProcess}
           emptyLabel={
             isProcessInitialLoading
-              ? gt("Loading live processes...")
-              : gt("No live descendant processes found.")
+              ? gt`Loading live processes...`
+              : gt`No live descendant processes found.`
           }
         />
       </SettingsSection>
 
       <SettingsSection
-        title={gt("Resource History")}
+        title={gt`Resource History`}
         headerAction={
           <div className="flex items-center gap-1.5">
             <ResourceHistoryWindowSelector
@@ -878,7 +866,7 @@ function DiagnosticsSettingsBody() {
             <DiagnosticsLastChecked checkedAt={resourceData?.readAt ?? null} />
             <DiagnosticsRefreshButton
               isPending={isResourcePending}
-              label={gt("Refresh resource history")}
+              label={gt`Refresh resource history`}
               onClick={refreshResources}
             />
           </div>
@@ -886,31 +874,27 @@ function DiagnosticsSettingsBody() {
       >
         <StatsGrid>
           <StatBlock
-            label={gt("CPU Time")}
+            label={gt`CPU Time`}
             value={resourceData ? formatCpuTime(resourceData.totalCpuSecondsApprox, m) : "..."}
-            tooltip={gt(
-              "Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
-            )}
+            tooltip={gt`Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.`}
           />
           <StatBlock
-            label={gt("Samples")}
+            label={gt`Samples`}
             value={resourceData ? formatCount(resourceData.retainedSampleCount) : "..."}
-            tooltip={gt(
-              "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
-            )}
+            tooltip={gt`In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.`}
           />
           <StatBlock
-            label={gt("Interval")}
+            label={gt`Interval`}
             value={
               resourceData
                 ? resourceData.sampleIntervalMs === 0
-                  ? gt("On demand")
+                  ? gt`On demand`
                   : formatDiagnosticsDuration(resourceData.sampleIntervalMs)
                 : "..."
             }
           />
           <StatBlock
-            label={gt("Processes")}
+            label={gt`Processes`}
             value={resourceData ? formatCount(resourceData.topProcesses.length) : "..."}
           />
         </StatsGrid>
@@ -935,8 +919,8 @@ function DiagnosticsSettingsBody() {
           processes={resourceData?.topProcesses ?? []}
           emptyLabel={
             isResourceInitialLoading
-              ? gt("Collecting process resource samples...")
-              : gt("No process resource samples found for this window.")
+              ? gt`Collecting process resource samples...`
+              : gt`No process resource samples found for this window.`
           }
         />
       </SettingsSection>

@@ -89,9 +89,7 @@ export function installCommandPaletteCommands(
         }
         toastManager.add({
           id: "appearance-cycle",
-          title: m(msg("Appearance: {appearance}"), {
-            appearance: appearanceLabel(nextMode, darkStyle),
-          }),
+          title: m(msg`Appearance: ${{ appearance: appearanceLabel(nextMode, darkStyle) }}`),
           timeout: 1500,
         });
       },
