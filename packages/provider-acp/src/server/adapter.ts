@@ -2455,6 +2455,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           Effect.tap((generation) => Ref.set(runtimeCallbackGeneration, generation)),
         );
         const runtimeCallbackPermit = yield* Semaphore.make(1);
+        let failedTurnCancel: Fiber.Fiber<void> | undefined;
         const runtimeTransitionPermit = yield* Semaphore.make(1);
         const nativeResponseAcknowledgements = yield* Ref.make(
           new Map<
@@ -5811,6 +5812,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
         });
 
         const awaitRequestTurn = Effect.fnUntraced(function* (generation: number) {
+          if (failedTurnCancel !== undefined) return false;
           if (
             !followsAgentWorkState &&
             !(postSettleContinuationEnabled && flavor.wakeOnDetachedRequest)
@@ -5820,7 +5822,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             const waiting = yield* runRuntimeCallbackAtGeneration(
               generation,
               Effect.gen(function* () {
-                if (yield* Ref.get(stoppedRunQuarantine)) return false;
+                if (failedTurnCancel !== undefined || (yield* Ref.get(stoppedRunQuarantine)))
+                  return false;
                 if ((yield* Ref.get(activeTurn)) !== null) return null;
                 const sessionId = yield* Ref.get(activeSessionId);
                 if (sessionId !== null) yield* offerContinuationRun(sessionId);
@@ -6791,14 +6794,21 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             }
             return yield* runRuntimeCallbackAtGeneration(
               generation,
-              request.pipe(
-                Effect.flatMap((value) =>
-                  beginUserInputRequest(value, generation, transportRequestId),
-                ),
+              Effect.suspend(() =>
+                failedTurnCancel !== undefined
+                  ? Effect.undefined
+                  : request.pipe(
+                      Effect.flatMap((value) =>
+                        beginUserInputRequest(value, generation, transportRequestId),
+                      ),
+                    ),
               ),
             ).pipe(
               Effect.flatMap((pending) => {
                 if (Option.isNone(pending)) return Effect.never;
+                if (pending.value === undefined) {
+                  return Effect.succeed({ answers: null, acknowledgeNativeResponse: Effect.void });
+                }
                 const { answers, requestId, transportRequestId } = pending.value;
                 return Deferred.await(answers).pipe(
                   Effect.flatMap((result) =>
@@ -6840,20 +6850,35 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
         );
 
         const cancelPendingRuntimeRequests = Effect.fnUntraced(function* (
-          options: { readonly stopMcpCalls: boolean } = { stopMcpCalls: true },
+          options: {
+            readonly stopMcpCalls: boolean;
+            readonly providerTurnId?: ActiveAcpTurn["providerTurnId"];
+          } = { stopMcpCalls: true },
         ) {
-          const waiting = turnAttached;
-          turnAttached = yield* Deferred.make<boolean>();
-          yield* Deferred.succeed(waiting, false);
+          if (options.providerTurnId === undefined) {
+            const waiting = turnAttached;
+            turnAttached = yield* Deferred.make<boolean>();
+            yield* Deferred.succeed(waiting, false);
+          }
           // session/cancel does not end the agent's MCP calls; T3 runs them, so it stops them.
           if (options.stopMcpCalls && runtimeMcpBridge !== undefined) {
             yield* runtimeMcpBridge.stopCalls;
           }
-          const requests = yield* Ref.modify(pendingRuntimeRequests, (current) => [
-            [...current.values()],
-            new Map<string, PendingRuntimeRequest>(),
-          ]);
-          if (requests.length === 0) return;
+          const requests = yield* Ref.modify(pendingRuntimeRequests, (current) => {
+            const remaining = new Map(current);
+            const requests: PendingRuntimeRequest[] = [];
+            for (const [key, request] of current) {
+              if (
+                options.providerTurnId !== undefined &&
+                request.runtimeRequest.providerTurnId !== options.providerTurnId
+              )
+                continue;
+              remaining.delete(key);
+              requests.push(request);
+            }
+            return [requests, remaining];
+          });
+          if (requests.length === 0) return false;
 
           const now = yield* DateTime.now;
           yield* Effect.forEach(
@@ -6897,6 +6922,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               }),
             { concurrency: 1, discard: true },
           );
+          return true;
         });
 
         const mutateCarryoverSubagentStatus = Effect.fnUntraced(function* (
@@ -7576,6 +7602,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               const admitted = yield* runRuntimeCallbackAtGeneration(
                 handlerGeneration,
                 Effect.gen(function* () {
+                  if (failedTurnCancel !== undefined) return { _tag: "Cancelled" } as const;
                   const context = followsAgentWorkState
                     ? yield* Ref.get(activeTurn)
                     : yield* activeContext;
@@ -7623,6 +7650,9 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               );
               if (Option.isNone(admitted)) {
                 return yield* Effect.never;
+              }
+              if (admitted.value._tag === "Cancelled") {
+                return { outcome: { outcome: "cancelled" } } as const;
               }
               if (admitted.value._tag === "Immediate") {
                 const response = admitted.value.response;
@@ -8827,6 +8857,24 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const threadDisposition = options?.threadDisposition ?? "reusable";
           context.finalizedStatus = settledStatus;
           context.finalized = true;
+          if (
+            settledStatus !== "completed" &&
+            (yield* Ref.get(pendingRuntimeRequests))
+              .values()
+              .some((request) => request.runtimeRequest.providerTurnId === context.providerTurnId)
+          ) {
+            const cancelled = yield* cancelPendingRuntimeRequests({
+              stopMcpCalls: false,
+              providerTurnId: context.providerTurnId,
+            });
+            if (cancelled) {
+              // The pending reply needs the callback permit before cancel can finish.
+              failedTurnCancel = yield* runtime.cancel.pipe(
+                Effect.ignore,
+                Effect.forkIn(sessionScope),
+              );
+            }
+          }
           const watchdog = context.inactivityWatchdog;
           context.inactivityWatchdog = undefined;
           if (watchdog !== undefined) {
@@ -9685,6 +9733,10 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
         const startTurnUnlocked = Effect.fn("AcpAdapterV2.startTurn")(
           function* (turnInput: ProviderAdapter.ProviderAdapterV2TurnInput) {
             yield* awaitRuntimeTeardown();
+            if (failedTurnCancel !== undefined) {
+              yield* Fiber.join(failedTurnCancel);
+              failedTurnCancel = undefined;
+            }
             const existing = yield* Ref.get(activeTurn);
             if (existing !== null) {
               return yield* new ProviderAdapter.ProviderAdapterProtocolError({
@@ -10147,6 +10199,20 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 generation,
                 Effect.gen(function* () {
                   if (context.finalized || context.interrupted) return false;
+                  if (
+                    (yield* Ref.get(pendingRuntimeRequests))
+                      .values()
+                      .some(
+                        (request) =>
+                          request.runtimeRequest.providerTurnId === context.providerTurnId,
+                      )
+                  ) {
+                    return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
+                      driver,
+                      providerThreadId: turnInput.providerThread.id,
+                      providerTurnId: turnInput.providerTurnId,
+                    });
+                  }
                   const compactionMarker = (yield* Ref.get(compactionMarkers)).get(
                     context.nativeThreadId,
                   );
@@ -10627,7 +10693,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             (effect, turnInput) =>
               effect.pipe(
                 Effect.mapError((cause) =>
-                  cause._tag === "ProviderAdapterSteerRunUnsupportedError"
+                  cause._tag === "ProviderAdapterSteerRunUnsupportedError" ||
+                  cause._tag === "ProviderAdapterSteerDeclinedError"
                     ? cause
                     : new ProviderAdapter.ProviderAdapterSteerRunError({
                         driver,
