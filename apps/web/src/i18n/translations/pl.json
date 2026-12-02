@@ -1537,9 +1537,12 @@
   "6848f5bbb2bd9eec": "Dokument PDF",
   "7873a79df0cf6d0e": "Strona przeglądarki",
   "0b55696e27387e4e": "Naciśnij Shift+Escape, aby opuścić stronę przeglądarki.",
+  "90dfebe26eb86b2d": "Page select options",
   "737d3c6bec93f9e6": "Wybierz pliki dla strony",
   "e6a3fa7cfc14f86a": "Okno dialogowe przeglądarki",
   "61a552a67e9e3eac": "Odpowiedź okna dialogowego",
+  "cb5c27218e96e407": "Username",
+  "182a659d70f8ea72": "Password",
   "3d000b56e95f3150": "Zwolnij kontrolę",
   "0633c3bcdcb95b2f": "Przejmij kontrolę",
   "b8ba763621bcdd70": "Przeglądarka serwera wczytała tę stronę, ale jej nie rysuje. Spróbuj odświeżyć albo otwórz stronę w przeglądarce na tym komputerze.",
@@ -3281,10 +3284,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "na komputerze, który otworzył tę stronę"
-      ]
+      "c": [" ", "na komputerze, który otworzył tę stronę"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3296,10 +3296,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· dostęp otrzymuje każdy, kto go uruchamia"
-      ]
+      "c": [" ", "· dostęp otrzymuje każdy, kto go uruchamia"]
     }
   ],
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
@@ -4852,8 +4849,6 @@
   "3f5c37167aa5034f": "Pamięć przeglądarki odrzuciła zapis, więc kompozytor pozostał bez zmian. Zwolnij dane strony i spróbuj ponownie.",
   "41ba6c0b5c5e8b22": "Odłożony prompt nie przeżyje odświeżenia",
   "94d7f150b3f7b291": "Pamięć przeglądarki jest niedostępna, więc ten schowek jest przechowywany tylko w pamięci tej sesji.",
-  "f421c24666cd8c71": "Oldest stashed prompt discarded",
-  "1123f816ea2a6e3e": "The stash holds {max} prompts; the oldest was removed to make room.",
   "c3a8f9b1b2e7d588": "Odłożone obrazy nie zostały zapisane",
   "fc3feba263971bce": "Prompt został odłożony, ale pamięć przeglądarki odrzuciła jego obrazy. Będą brakować po odświeżeniu.",
   "9e36559d0fa0cca8": "Odłożone obrazy nie zostały załączone",
@@ -4866,7 +4861,6 @@
   "55b562c00e37321b": "Nie udało się wymusić zatrzymania agenta",
   "ede15a83eedec569": "Tura zatrzymana; agent nadal się wyłącza",
   "f360accf1ccac178": "Tura zatrzymana; proces agenta nadal działa",
-  "5b660a378c56cc91": "{others, plural, =0 {It is shared with other working threads. Stop those to free it.} one {It is shared with {others} working thread. Stop those to free it.} other {It is shared with {others} working threads. Stop those to free it.}}",
   "f5948facf9a10261": "{count, plural, one {Uruchomiono {count} wątek w tle} few {Uruchomiono {count} wątki w tle} many {Uruchomiono {count} wątków w tle} other {Uruchomiono {count} wątków w tle}}",
   "d2a83704191622a6": "Nie udało się wysłać wiadomości.",
   "c11072d4a6072902": "Prompt w tle nie mógł zostać wysłany",
@@ -12979,6 +12973,27 @@
   "faa3bb26abb39c93": "Przewodnik przeglądu nie powiódł się",
   "b7df38b7d8792d78": "Otwórz przewodnik",
   "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu",
+  "91aadfc843c600de": "Verify Google account",
+  "410dded6e21c280d": "Stash is full",
+  "1af8d12ac21cb183": "The stash holds {max} prompts. Restore or delete one to make room; the composer was left as-is.",
+  "381ceed77cb8b2b3": "Stop {name}",
+  "5b9fda36b610d25c": "Stop",
+  "1d372f6d555dde3c": "Stop all devices",
+  "46f927ee332c1065": "{others, plural, =0 {It is shared with other working threads. Stop those to free it.} one {It is shared with {others} working thread. Stop that thread to free it.} other {It is shared with {others} working threads. Stop those to free it.}}",
+  "0e573160f73e19bc": "The file is unavailable.",
+  "717c1c47a852a1a5": "Pause narration",
+  "0eceb5780908eb6c": "Read aloud",
+  "3ee98da81538c6de": "Could not play narration.",
+  "95435f0b59cb2193": "Audio preview",
+  "5807c08e225c6b3d": "Download",
+  "0d50b5bfe7151ece": "Could not download file",
+  "7342bfc328008926": "Running",
+  "fae3639874428042": "Tasks",
+  "291bc7eb04e08b2e": "All done",
+  "b7c07326bcac9d32": "Collapse tasks, {done} of {total} completed",
+  "137bf11a29363d75": "Expand tasks, {done} of {total} completed",
+  "09735b0e3ab4e5b2": "Agent tasks",
+  "d454bfdeea6f1129": "Open preview",
   "2461bdd8e58e0a72": "Środowisk T3 Connect nie można tutaj zmienić nazwy.",
   "97b2dbeab0530a77": "Nie udało się zmienić nazwy środowiska",
   "dbb0d030f5ddf24d": "Etykieta nie została zapisana.",
@@ -12986,10 +13001,6 @@
   "12213bee093a9859": "Etykieta",
   "a7f525695195f5b3": "Zmień nazwę…",
   "f55c5e2d516fc269": "Nie rozpoczęto",
-  "c40bb6e8d7ad5568": "Nie udało się otworzyć wyboru folderu",
-  "c7f8c4c950ab5a22": "Załącz pliki lub folder",
-  "4b560e8031503fc3": "Załącz pliki lub folder",
-  "5f1018e6ac1d0b37": "Pliki…",
   "08b9f06856f3c309": "Jego procesor jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}}).",
   "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu"
 }
