@@ -3292,10 +3292,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "na komputerze, który otworzył tę stronę"
-      ]
+      "c": [" ", "na komputerze, który otworzył tę stronę"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3307,10 +3304,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· dostęp otrzymuje każdy, kto go uruchamia"
-      ]
+      "c": [" ", "· dostęp otrzymuje każdy, kto go uruchamia"]
     }
   ],
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
@@ -3579,8 +3573,8 @@
   "c7f8c4c950ab5a22": "Attach files or a folder",
   "3e04fb123bbf31b4": "Nie udało się zapisać załącznika szkicu lokalnie; może zostać utracony przy nawigacji.",
   "81709882b9996586": "Załącz pliki",
-  "4b560e8031503fc3": "Attach files or a folder",
-  "5f1018e6ac1d0b37": "Files…",
+  "4b560e8031503fc3": "Załącz pliki lub folder",
+  "5f1018e6ac1d0b37": "Pliki…",
   "5170ee5a3814cc69": "Folder…",
   "0b2e6a8167c97877": "Szczegóły informacji",
   "3761ffe2ca2b5fbd": "Pokaż pełny tytuł: {title}",
@@ -13021,6 +13015,26 @@
   "08b9f06856f3c309": "Jego procesor jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}}).",
   "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu",
   "800966eb58181745": "Checking which languages the model supports…",
+  "06d3fe3e6b255d15": [
+    "+",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " more"
+  ],
+  "f1b18820c0ab93ac": [
+    "+",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " more in Linked items"
+  ],
+  "8363b914aade0bdc": "Maximize panel ({shortcut})",
+  "6f9f7ac334779864": "Restore panel size ({shortcut})",
   "2d4b888d587a5b70": "Rysuj na {name}",
   "cfa1fc62923d3d32": "Narzędzie rysowania",
   "3b7a720d84d54cd5": "Rysuj odręcznie (D)",
