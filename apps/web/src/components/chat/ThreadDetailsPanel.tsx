@@ -334,7 +334,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 />
               ) : null}
 
-
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
               <div className="p-2 group-has-[[data-thread-details-block]:not(:empty)]/details-items:hidden">
                 <ThreadDetailsControl

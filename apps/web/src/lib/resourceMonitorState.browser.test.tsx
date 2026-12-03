@@ -322,9 +322,7 @@ it.each([
   async (processStarts, processExits, detail) => {
     using fixture = setup();
     const { groups } = fixture.snapshot;
-    const liveTelemetry = Atom.make<
-      AsyncResult.AsyncResult<ResourceMonitorSnapshot, MonitorError>
-    >(
+    const liveTelemetry = Atom.make<AsyncResult.AsyncResult<ResourceMonitorSnapshot, MonitorError>>(
       AsyncResult.success({
         ...fixture.snapshot,
         groups: { ...groups, allT3: { ...groups.allT3, processStarts, processExits } },

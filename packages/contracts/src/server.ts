@@ -27,7 +27,11 @@ import { ManagedPolicySummary } from "./managedPolicy.ts";
 import { ModelCapabilities, ProviderOptionDescriptor } from "./model.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
 import { InferenceServerId, InferenceServerSnapshot } from "./inference.ts";
-import { ProviderDriverKind, ProviderInstanceId, ProviderInstanceInference } from "./providerInstance.ts";
+import {
+  ProviderDriverKind,
+  ProviderInstanceId,
+  ProviderInstanceInference,
+} from "./providerInstance.ts";
 import { HostPressure } from "./resourceMonitor.ts";
 import { ServerProviderUsageLimits, UsageLimitSourceSnapshots } from "./providerUsageLimits.ts";
 import { ServerSettings } from "./settings.ts";

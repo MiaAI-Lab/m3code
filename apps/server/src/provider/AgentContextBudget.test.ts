@@ -3,7 +3,10 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { ProviderInstanceId } from "@t3tools/contracts";
 import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
-import { LEAN_MCP_TOOL_NAMES, mcpToolListJsonBytes } from "@t3tools/provider-core/server/mcpToolProfile";
+import {
+  LEAN_MCP_TOOL_NAMES,
+  mcpToolListJsonBytes,
+} from "@t3tools/provider-core/server/mcpToolProfile";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Context from "effect/Context";

@@ -204,10 +204,7 @@ function rpcSocketUrl(wsBaseUrl: string): URL {
 
 export const resolveDirectBearerWebSocketConnection = Effect.fn(
   "clientRuntime.authorization.resolveDirectBearerWebSocketConnection",
-)(function* (input: {
-  readonly wsBaseUrl: string;
-  readonly bearerToken: string;
-}) {
+)(function* (input: { readonly wsBaseUrl: string; readonly bearerToken: string }) {
   const url = rpcSocketUrl(input.wsBaseUrl);
   return {
     socketUrl: url.toString(),

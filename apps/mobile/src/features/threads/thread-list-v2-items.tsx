@@ -2050,7 +2050,9 @@ export function threadRowItemNode(
       return content.subagents > 0 ? (
         <View className="flex-row items-center gap-1">
           <SymbolView name="person.2" size={12} tintColorClassName={tone.icon} />
-          <Text className={cn("text-xs", tone.text)} style={{ fontFamily: MONO_FONT }}>{content.subagents}</Text>
+          <Text className={cn("text-xs", tone.text)} style={{ fontFamily: MONO_FONT }}>
+            {content.subagents}
+          </Text>
         </View>
       ) : null;
     case "time":

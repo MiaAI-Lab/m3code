@@ -41,8 +41,19 @@ import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { useProjects, useServerConfigs, useQuietThreadShells, readEnvironmentServerConfigLoaded, readThreadShell, useDelegatedUnderParent } from "../state/entities";
-import { useConnectedEnvironmentIds, usePrimaryEnvironmentId, useEnvironmentIdentities } from "../state/environments";
+import {
+  useProjects,
+  useServerConfigs,
+  useQuietThreadShells,
+  readEnvironmentServerConfigLoaded,
+  readThreadShell,
+  useDelegatedUnderParent,
+} from "../state/entities";
+import {
+  useConnectedEnvironmentIds,
+  usePrimaryEnvironmentId,
+  useEnvironmentIdentities,
+} from "../state/environments";
 import { I18nProvider } from "../i18n/I18nProvider";
 import { settleAndAdvance } from "../settleAndAdvance";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
