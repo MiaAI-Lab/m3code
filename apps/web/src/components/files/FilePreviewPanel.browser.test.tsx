@@ -198,6 +198,7 @@ import { startI18n, whenLocaleReady } from "~/i18n/runtime";
 import { ensureLocalApi } from "~/localApi";
 import FilePreviewPanel from "./FilePreviewPanel";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
+import NotebookPreview from "./NotebookPreview";
 import { splitMarkdown } from "@t3tools/shared/markdownChunks";
 
 const environmentId = EnvironmentId.make("markdown-preview-test");
