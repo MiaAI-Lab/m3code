@@ -44,12 +44,11 @@ import WorkflowsMigration from "../persistence/Migrations/133_Workflows.ts";
 import WorkflowSkippedRunsMigration from "../persistence/Migrations/136_WorkflowSkippedRuns.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import WorkflowRunTagsMigration from "../persistence/Migrations/138_WorkflowRunTags.ts";
-import WorkflowRunTagsMigration from "../persistence/Migrations/115_WorkflowRunTags.ts";
-import WorkflowMailSenderMigration from "../persistence/Migrations/117_WorkflowMailSender.ts";
-import WorkflowPoolsMigration from "../persistence/Migrations/118_WorkflowPools.ts";
-import WorkflowRunSubjectMigration from "../persistence/Migrations/119_WorkflowRunSubject.ts";
-import WorkflowOpenedRunReceiptsMigration from "../persistence/Migrations/122_WorkflowOpenedRunReceipts.ts";
-import WorkflowRunTagIndexMigration from "../persistence/Migrations/123_WorkflowRunTagIndex.ts";
+import WorkflowMailSenderMigration from "../persistence/Migrations/140_WorkflowMailSender.ts";
+import WorkflowPoolsMigration from "../persistence/Migrations/141_WorkflowPools.ts";
+import WorkflowRunSubjectMigration from "../persistence/Migrations/142_WorkflowRunSubject.ts";
+import WorkflowOpenedRunReceiptsMigration from "../persistence/Migrations/145_WorkflowOpenedRunReceipts.ts";
+import WorkflowRunTagIndexMigration from "../persistence/Migrations/146_WorkflowRunTagIndex.ts";
 import * as WorkflowEngine from "./WorkflowEngine.ts";
 import {
   Issue,
