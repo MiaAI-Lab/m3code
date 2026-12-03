@@ -1064,6 +1064,14 @@
   "ba7ecd149f928753": "To archiwum zawiera więcej niż 2048 wpisów.",
   "cafff24d04793cb2": "Ścieżka w archiwum jest za długa do podglądu.",
   "bd059a3d5a8adb64": "Rozpakowane archiwum przekracza limit rozmiaru podglądu lub współczynnika kompresji.",
+  "3771480d7421e412": "This file requires a password.",
+  "00fa8cef0040eed9": "Incorrect password. Try again.",
+  "ad70bb0e647d4f2a": "This file uses encryption that the preview cannot open.",
+  "541090660afda71b": "File password",
+  "51cbb1c3dc221ce0": "Odblokuj",
+  "53c28271192e5707": "This file is damaged or is not a valid Office document.",
+  "0f959b69c5eb2499": "This ebook requires a reader that supports its DRM.",
+  "533f7af3d2552cd0": "This is not a valid Office Open XML file.",
   "38528c344a654546": "To nie jest czytelne archiwum ZIP.",
   "fa4dba951ad2aa73": "Nieobsługiwany katalog ZIP64.",
   "4353267e54b426a8": "Ten katalog ZIP64 jest za duży lub uszkodzony.",
@@ -1291,6 +1299,7 @@
   "42a2622893a6bced": "Nie udało się odczytać limitów.",
   "4897e228d3185c96": "Nie zgłoszono żadnych limitów.",
   "e27d2cb964df5dd5": "{source}: Nie zgłoszono żadnych kont.",
+  "161135f0aea4d1ca": "{source}: No Codex, Claude, or Grok accounts. Skipped {providers}.",
   "1b503134018285f4": "{days}d {hours}h",
   "164c674cf062933a": "{label} · pozostało {count} · wygasa za {expires}",
   "9c82c39589c23938": "{label} · pozostało {count}",
@@ -3284,7 +3293,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "na komputerze, który otworzył tę stronę"]
+      "c": [
+        " ",
+        "na komputerze, który otworzył tę stronę"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3296,7 +3308,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· dostęp otrzymuje każdy, kto go uruchamia"]
+      "c": [
+        " ",
+        "· dostęp otrzymuje każdy, kto go uruchamia"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Zatwierdzaj tylko logowanie, które właśnie rozpocząłeś.",
@@ -5771,13 +5786,11 @@
   "0ea90ecfb29b642c": "Ten skoroszyt zawiera nieprawidłowe metadane komórek.",
   "6ffc73f0194ef1e7": "Ten skoroszyt nie zawiera danych w arkuszach.",
   "4d34510886acf15f": "Ten skoroszyt zawiera zduplikowane bloki arkusza stylów.",
-  "1c23e08fcf99f59d": "This workbook has too many custom number formats.",
   "87b291f622900431": "Ten skoroszyt ma nieprawidłowe arkusze lub zbyt dużo arkuszy.",
   "e355efff77791140": "Ten skoroszyt ma brakujący arkusz.",
   "13e79167614022e3": "Rozwinięty dokument jest zbyt duży do bezpiecznego podglądu.",
-  "bf65cedd89849991": "This file is damaged, encrypted, or not a valid Office document.",
+  "bbe126c259d4d596": "This document requires too much work to decrypt in the preview.",
   "a6e5ef4b138e6a43": "Ten plik zawiera zbyt dużo wpisów archiwum do podglądu.",
-  "73b9f84158ee314d": "This is not a valid Office Open XML file. Encrypted files are not supported.",
   "75315613ba8fdf22": "Silnik Office przestał działać",
   "c5e464f821c84612": "Silnik Office wysłał nieczytelną odpowiedź",
   "307a2cb3be7a765b": "Ta przeglądarka nie ma czcionek w workerach",
@@ -7478,9 +7491,8 @@
     },
     "."
   ],
-  "432e85a50e2e7964": [
-    "Show the quota of every account the hub pools, next to the providers on",
-    " ",
+  "28988b067c83383c": [
+    "Show the quota of every Codex, Claude, and Grok account the hub pools, next to the providers on ",
     {
       "i": 1,
       "k": "_gt_value_1",
@@ -8748,7 +8760,7 @@
   "a9cdd8c7073be920": "Paleta poleceń: Przełącz",
   "4e0943e8c7a465d1": "Selektor plików: Przełącz",
   "df5fdcdf26a6b52a": "Wyszukiwanie w projekcie: Przełącz",
-  "a8ff6d33b060736f": "Usage: Open",
+  "0ca6fd2b8fcab2c3": "Usage: Toggle",
   "a513d51b71b95674": "Motyw: Wybierz",
   "1ffd8427452372e1": "Wygląd: Przełączaj",
   "3a3bb4a7551a87cc": "Edytor motywów: Przełącz",
@@ -12973,14 +12985,14 @@
   "faa3bb26abb39c93": "Przewodnik przeglądu nie powiódł się",
   "b7df38b7d8792d78": "Otwórz przewodnik",
   "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu",
-  "91aadfc843c600de": "Verify Google account",
+  "91aadfc843c600de": "Zweryfikuj konto Google",
   "410dded6e21c280d": "Stash is full",
   "1af8d12ac21cb183": "The stash holds {max} prompts. Restore or delete one to make room; the composer was left as-is.",
   "381ceed77cb8b2b3": "Stop {name}",
   "5b9fda36b610d25c": "Stop",
-  "1d372f6d555dde3c": "Stop all devices",
+  "1d372f6d555dde3c": "Zatrzymaj wszystkie urządzenia",
   "46f927ee332c1065": "{others, plural, =0 {It is shared with other working threads. Stop those to free it.} one {It is shared with {others} working thread. Stop that thread to free it.} other {It is shared with {others} working threads. Stop those to free it.}}",
-  "0e573160f73e19bc": "The file is unavailable.",
+  "0e573160f73e19bc": "Plik jest niedostępny.",
   "717c1c47a852a1a5": "Pause narration",
   "0eceb5780908eb6c": "Read aloud",
   "3ee98da81538c6de": "Could not play narration.",
@@ -13002,5 +13014,6 @@
   "a7f525695195f5b3": "Zmień nazwę…",
   "f55c5e2d516fc269": "Nie rozpoczęto",
   "08b9f06856f3c309": "Jego procesor jest przeciążony (obciążenie {load} na {cpuCount, plural, one {{cpuCount} rdzeń} few {{cpuCount} rdzenie} many {{cpuCount} rdzeni} other {{cpuCount} rdzenia}}).",
-  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu"
+  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu",
+  "800966eb58181745": "Checking which languages the model supports…"
 }
