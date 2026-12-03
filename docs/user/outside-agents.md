@@ -82,7 +82,8 @@ policy. Approving without a code starts at **Read only**:
   their own modes, so only **Full access** (or the highest mode your
   organization's policy allows) can start, answer, resume or cancel them,
   change what workflows store, or read webhook paths. Lower modes can still
-  read runs.
+  read runs. Some agents have modes of their own that skip approvals; only an
+  agent with **Full access** can pick one.
 
 ## What outside agents can call
 
@@ -102,64 +103,47 @@ M3 Code.
 
 ## Claude Code
 
-```sh
-claude mcp add --transport http t3 https://<environment-address>/mcp
-claude mcp login t3
-```
+## Quick setup
 
-`claude mcp login` opens the sign-in page in your browser. On a machine
-without a browser, add `--no-browser`, open the printed URL elsewhere, and
-paste the final URL back when asked. `claude mcp list` shows `t3` as connected
-once you approve.
+Open the command palette (`Cmd/Ctrl+K`) and run **Use T3 Code in another app (MCP)** (or open **Settings → Sharing & access**), pick your app, and follow the prompts.
 
-## Codex
+- Cloud assistants (like ChatGPT or Claude) require **T3 Connect** enabled on the environment.
+- To also reach other machines through the same connection, enable **Settings → Labs → Linked environments** and [link them](./remote-access.md#link-another-environment).
+- To copy the raw MCP endpoint (`https://<environment-address>/mcp`) of the machine you are on, use **MCP URL** in **Settings → Sharing & access**: it is the T3 Connect address when the tunnel is on, otherwise a `localhost` or `https://` address. For a saved remote environment, open its menu in **Settings → Environments → Copy MCP URL**. OAuth requires `https://` or `localhost` (plain `http://` LAN/Tailscale addresses cannot complete OAuth).
 
-```sh
-codex mcp add t3 --url https://<environment-address>/mcp
-codex mcp login t3
-```
+### CLI clients and ChatGPT
 
-`codex mcp login --no-browser` prints the sign-in URL instead of opening it.
-`codex mcp list` shows `t3` with OAuth once you approve.
+- **Claude Code**:
+  ```sh
+  claude mcp add --transport http t3 https://<environment-address>/mcp
+  claude mcp login t3   # add --no-browser on headless hosts
+  ```
+- **Codex**:
+  ```sh
+  codex mcp add t3 --url https://<environment-address>/mcp
+  codex mcp login t3    # add --no-browser on headless hosts
+  ```
+- **ChatGPT / other OAuth MCP clients**: Add a custom remote MCP server pointing to `https://<environment-address>/mcp` with **OAuth** authentication (no client ID or secret needed).
 
-## ChatGPT
+## Approve access and permissions
 
-Add the environment as a custom MCP app in ChatGPT's apps settings:
+The first time an outside agent connects, approve its sign-in page (via your T3 Connect account, an already-authorized browser, or a one-time pairing code from **Settings → Sharing & access** / `t3 auth pairing create`).
 
-1. Create a new app or plugin with a custom MCP server.
-2. Set the server URL to `https://<environment-address>/mcp`, using the T3
-   Connect address.
-3. Choose **OAuth** for authentication. ChatGPT discovers the rest; you do not
-   need a client ID or secret.
-4. Create the app, then approve the sign-in page that opens.
+- **Read only**: Inspect projects, threads, providers, and models.
+- **Supervised → Full access**: Also launch, message, and stop threads up to the granted permission mode. Managing [workflow runs](./workflows.md) or using approval-skipping agent modes requires **Full access** (or your policy's maximum mode).
+- Sign-ins last **30 days**; revoke anytime in **Settings → Sharing & access**.
 
-## Other agents and bots
+## Available tools and limits
 
-Any agent that supports remote MCP servers over HTTP with OAuth can connect. Give
-it the MCP URL and choose OAuth, and the agent finds the sign-in settings itself.
-Agents without OAuth support cannot connect.
+Tools that act as a running T3 thread (`delegate_task`, `create_threads`, `request_secret`, `html_render`, `preview_*`, `device_*`, `t3_worktree_handoff`) only work for agents running **inside** T3 Code.
 
-A bot that supports MCP Events (`io.modelcontextprotocol/events`) can learn
-when something happens without reading threads over and over: a turn ended, an
-agent waits on a person, a guest asked something, a watched pull request woke
-its thread. [Workflow runs](workflows.md) are events too: a run started, paused,
-resumed or ended, or waits on a person. A bot can poll, stream, or receive each
-event type by webhook, narrowed to projects and threads or to workflows and
-runs; runs another run started are left out unless asked for, as subagent
-threads are, and narrowing thread events to a run picks out its agent steps.
-The environment keeps its latest 1,000 milestones in memory, so a bot that was
-away longer, or reconnects after a restart, is told some may be missing and
-should reread what it cares about. Webhooks go only to public `https` addresses,
-a subscription lasts at most an hour before the bot must renew it, and signing
-the bot out ends its subscriptions. To test with a receiver on your own machine
-or network, start the environment with `T3CODE_MCP_WEBHOOK_ALLOWED_HOSTS` set to
-its host names, for example `localhost,127.0.0.1`; those hosts may also use
-plain `http`.
+- Use `t3_thread_launch` + `t3_thread_wait` / `t3_thread_read` to run and follow work.
+- Pass `projectId` or `threadId` explicitly (or `allProjects: true` on `t3_thread_list`).
+- **MCP Events (`io.modelcontextprotocol/events`)**: Bots can poll, stream, or subscribe via HTTPS webhooks (up to 1-hour leases; latest 1,000 milestones buffered in memory) for turn, approval, guest, PR watch, and workflow events. For local webhook testing, set `T3CODE_MCP_WEBHOOK_ALLOWED_HOSTS=localhost,127.0.0.1` on the server.
 
-## Scripts on the host
+## Host scripts (`t3 thread`)
 
-On the machine that runs the environment, `t3 thread` uses the same tools
-without a sign-in:
+On the server machine itself, drive threads directly without OAuth:
 
 ```sh
 id=$(t3 thread start . "Find why the tests are slow")
@@ -168,26 +152,5 @@ t3 thread show "$id"
 t3 thread list
 ```
 
-`.` means the project that contains the current folder, or a git worktree of
-its repository; a project id also works. A new thread uses the project's
-default model and permission mode, and runs in the project folder unless you
-pass `--worktree <base-branch>`. Its title is the message's first line, or
-`--title`; add `--generate-title` to have it named from the message, as threads
-started in the app are. `send` never interrupts: a busy thread gets the message
-as its next turn. Pass `-` as the message to read it from stdin.
-
-To choose the model, pass `--provider <instance-id> --model <slug>`. Add
-`--option id=value` for each model option. For reasoning effort, Codex uses
-`--option reasoningEffort=high`, while Claude uses `--option effort=high`.
-Option ids and allowed values depend on the provider and model; use those
-reported by `orchestrator_capabilities`. `true` and `false` set on/off options.
-
-`--wait` prints the agent's reply. It exits 1 when the run fails or stops, and
-2 when the agent waits for an answer you give in the app. Add `--json` for a
-result that always includes the thread id.
-
-## Remove an agent
-
-Approved agents appear under **Settings → Sharing & access** like other clients.
-Revoke one there to cut off its access immediately. A sign-in lasts 30 days;
-after that the agent asks you to approve it again.
+- Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
+- `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.

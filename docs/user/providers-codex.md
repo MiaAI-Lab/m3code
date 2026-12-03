@@ -1,91 +1,34 @@
 # Codex
 
-Use your ChatGPT plan or an existing Codex CLI login to code in M3 Code.
+Use your ChatGPT plan or an existing Codex CLI login to run Codex in M3 Code.
 
 ## Connect with ChatGPT
 
-Connect during onboarding or in **Settings → Providers**. For a remote machine,
-select that environment first. M3 Code handles Codex installation; sign in on
-OpenAI and allow sharing of your ChatGPT plan.
+Connect during onboarding or in **Settings → Providers** (select your target environment first for remote machines). M3 Code manages the Codex runtime and signs you in via OpenAI.
 
-Manage shared usage and credits in ChatGPT through **Manage usage** in M3 Code.
-If a request uses a feature that ChatGPT sharing does not support, use another
-provider for that request.
-
-Fast and Ultrafast speeds are unavailable with this connection. To use the speed
-options your account supports, [use an existing Codex login](#use-an-existing-codex-login).
-
-When reconnecting, choose the same account in M3 Code and on OpenAI's sign-in
-page. Disconnecting stops running threads but keeps their history and lets you
-reconnect later.
-
-If remote sign-in cannot return automatically, paste the full URL from the final
-localhost page into the sign-in panel, even if that page could not load.
+- Manage shared usage and credits through **Manage usage** in M3 Code.
+- **Remote sign-in**: If sign-in doesn't return automatically, paste the full `localhost` redirect URL into the sign-in panel.
+- **Speed options**: Fast and Ultrafast speeds are not available through ChatGPT sharing—[use an existing Codex login](#use-an-existing-codex-login) instead.
+- Disconnecting stops running threads while preserving history.
 
 ## Use an existing Codex login
 
-M3 Code can use your installed Codex and its existing login. Run `codex login`
-on the environment's machine to sign in. [Provider setup](./install.md#providers)
-covers installation and custom configuration.
+Run `codex login` on the environment's machine, then add a Codex instance in **Settings → Providers** via **Configure manually**. See [provider setup](./install.md#providers) for installation details.
 
-Running `codex login` does not change a managed ChatGPT connection. In
-**Settings > Providers**, add a Codex instance, choose **Configure manually**,
-and complete the wizard. Then select that instance from the thread's model
-picker. See [Use multiple accounts](#use-multiple-accounts).
-
-## Allow more time for provider checks
-
-If an authenticated Codex installation reports “Timed out while checking Codex
-app-server provider status,” set `T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` in the
-T3 server's environment and restart it. See [Provider check timeouts](./install.md#provider-check-timeouts)
-for configuration and other providers.
-
-## Generate images
-
-Codex can generate images directly in a M3 Code thread when your Codex version,
-model, and account support native image generation.
-
-If Codex reports that its image tool is unavailable, image generation may be
-disabled in its configuration. In **Settings → Providers**, edit your existing
-Codex provider and add this to **Launch arguments**, keeping any other arguments:
-
-```text
--c features.image_generation=true
-```
-
-This enables the feature for that M3 Code provider without changing your shared
-Codex configuration. You do not need another provider instance or a separate image
-API key. The flag does not add image support to an unsupported model or account.
-
-Launch arguments apply to Codex sessions started after you save them. Start a new
-thread with the same Codex provider and ask it to generate an image. The completed
-image appears in the thread.
+If provider status checks time out on a slower machine, set `T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` in the server environment and restart. See [Provider check timeouts](./install.md#provider-check-timeouts).
 
 ## Use multiple accounts
 
-Add another ChatGPT account in **Settings → Providers**, then select the account
-from the thread's model picker. Compatible accounts can continue the same thread.
-Connecting accounts through M3 Code leaves your CLI login unchanged.
-
-### Multiple CLI logins
-
-A shared Codex home with a shadow home lets work and personal accounts continue
-the same threads. The accounts share Codex sessions and configuration while keeping
-their own login and available models.
-
-Keep your first account in `~/.codex`. On the environment's machine, sign the
-second account into a fresh directory:
+Add another ChatGPT account in **Settings → Providers**, or configure multiple CLI logins with a **shadow home** so work and personal accounts can continue the same threads:
 
 ```bash
 mkdir -p ~/.codex_personal
 CODEX_HOME=~/.codex_personal codex login
 ```
 
-Then add a second Codex instance in **Settings > Providers**:
-
 | Instance       | CODEX_HOME path | Shadow home path    |
 | -------------- | --------------- | ------------------- |
-| Codex Work     | `~/.codex`      | Leave empty         |
+| Codex Work     | `~/.codex`      | _(leave empty)_     |
 | Codex Personal | `~/.codex`      | `~/.codex_personal` |
 
 Both instances must use the same **CODEX_HOME path**. M3 Code prepares the shared

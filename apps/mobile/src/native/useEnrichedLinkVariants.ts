@@ -7,6 +7,7 @@ import {
 import { Image } from "react-native";
 import type { LinkPillContent, MarkdownStyle } from "react-native-enriched-markdown";
 import type { ComposerContextRecord } from "@t3tools/contracts";
+import type { MessageResolver } from "../i18n/messages";
 import { contextChipAccent, contextChipPresentation } from "../lib/composerChipPresentation";
 import { CONTEXT_CHIP_ICON_SOURCES } from "../lib/contextChipIcons.generated";
 import { FONT_FAMILIES } from "../lib/fontFamilies";
@@ -42,8 +43,9 @@ function chipCustomization(
 export function enrichedContextLinkCustomization(
   href: string,
   records?: ReadonlyArray<ComposerContextRecord>,
+  resolve?: MessageResolver,
 ) {
-  return chipCustomization(enrichedContextLinkPresentation(href, records));
+  return chipCustomization(enrichedContextLinkPresentation(href, records, resolve));
 }
 
 export function enrichedThreadLinkCustomization(href: string) {
@@ -149,21 +151,42 @@ export function useEnrichedLinkVariants(
       ),
     [links, textStyle, theme],
   );
+  const icons = useMemo(
+    () =>
+      new Map(
+        [...links].map(([url, link]) => [
+          url,
+          {
+            iconUri: link.icon ? Image.resolveAssetSource(link.icon)?.uri : undefined,
+            iconTintColor: link.chip?.tintsIcon ? chipForegrounds.get(url) : link.iconTintColor,
+          },
+        ]),
+      ),
+    [chipForegrounds, links],
+  );
+  // A link that shows its own text wraps with its icon in front; a pill is one unbreakable box,
+  // so only links that swap in a short label become pills.
   const linkVariants = useMemo<MarkdownStyle["linkVariants"]>(
     () =>
       Object.fromEntries(
         [...links].map(([url, link]) => {
           const chipForeground = chipForegrounds.get(url);
+          const icon = icons.get(url);
+          const inlineIconUri = link.label === undefined && icon?.iconUri;
           return [
             enrichedLinkVariantPattern(url),
             {
-              pill: {
-                borderColor: "transparent",
-                borderWidth: 0,
-                borderRadius: 6,
-                paddingHorizontal: 5,
-                paddingVertical: 2,
-              },
+              ...(inlineIconUri
+                ? { inlineIcon: { iconUri: inlineIconUri, iconTintColor: icon.iconTintColor } }
+                : {
+                    pill: {
+                      borderColor: "transparent",
+                      borderWidth: 0,
+                      borderRadius: 6,
+                      paddingHorizontal: 5,
+                      paddingVertical: 2,
+                    },
+                  }),
               fontFamily:
                 chipForeground && textStyle.fontFamily === FONT_FAMILIES.regular
                   ? FONT_FAMILIES.medium
@@ -175,21 +198,14 @@ export function useEnrichedLinkVariants(
           ];
         }),
       ),
-    [chipForegrounds, links, textStyle],
+    [chipForegrounds, icons, links, textStyle],
   );
   const linkPillContent = useMemo<Record<string, LinkPillContent>>(
     () =>
       Object.fromEntries(
-        [...links].map(([url, link]) => [
-          url,
-          {
-            label: link.label,
-            iconUri: link.icon ? Image.resolveAssetSource(link.icon)?.uri : undefined,
-            iconTintColor: link.chip?.tintsIcon ? chipForegrounds.get(url) : link.iconTintColor,
-          },
-        ]),
+        [...links].map(([url, link]) => [url, { label: link.label, ...icons.get(url) }]),
       ),
-    [chipForegrounds, links],
+    [icons, links],
   );
   return { linkVariants, linkPillContent };
 }

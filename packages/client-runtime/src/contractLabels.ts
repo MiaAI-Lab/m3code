@@ -10,6 +10,9 @@ import {
   type ManagedPolicySummary,
   type ProjectCloneSnapshot,
   type ProjectCloneStage,
+  type ProviderRuntimeModeLimit,
+  RUN_STOPPED_BY_PROVIDER_REASON,
+  RUN_STOPPED_BY_USER_REASON,
   type RuntimeMode,
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
@@ -34,6 +37,17 @@ export function worktreeSetupStageLabel(
 ): string {
   const english = contractsWorktreeSetupStageLabel(id);
   return resolve(WORKTREE_SETUP_STAGE_LABELS[english] ?? english);
+}
+
+// Other stop reasons are an agent's own words and show as written.
+const RUN_STOP_REASON_LABELS: Readonly<Record<string, string>> = {
+  [RUN_STOPPED_BY_USER_REASON]: msg("Stopped by user"),
+  [RUN_STOPPED_BY_PROVIDER_REASON]: msg("Stopped by the provider"),
+};
+
+export function runStopReasonLabel(reason: string, resolve: MFunctionType = mFallback): string {
+  const label = RUN_STOP_REASON_LABELS[reason];
+  return label === undefined ? reason : resolve(label);
 }
 
 const PROJECT_CLONE_STAGE_LABELS: Record<ProjectCloneStage, string> = {
@@ -123,6 +137,27 @@ export function managedRuntimeModeDenial(
   return summary !== undefined && ceiling !== undefined && isRuntimeModeAbove(mode, ceiling)
     ? managedRuntimeModeCeilingMessage(summary.organization, ceiling, resolve)
     : undefined;
+}
+
+/** Why a provider cannot run `mode` in the current folder, or undefined when it can. */
+export function providerRuntimeModeLimitMessage(
+  limits: ReadonlyArray<ProviderRuntimeModeLimit> | undefined,
+  mode: RuntimeMode,
+  resolve: MFunctionType = mFallback,
+): string | undefined {
+  const limit = limits?.find((candidate) => candidate.mode === mode);
+  if (limit === undefined) return undefined;
+  // Only Claude's auto mode reports limits today.
+  switch (limit.reason) {
+    case "managed-settings":
+      return resolve(msg("Your organization's Claude settings turn auto mode off."));
+    case "user-settings":
+      return resolve(msg("Your Claude settings turn auto mode off."));
+    case "project-settings":
+      return resolve(msg("This project's Claude settings turn auto mode off."));
+    case "settings":
+      return resolve(msg("Claude's settings turn auto mode off."));
+  }
 }
 
 export type ManagedCapability =
