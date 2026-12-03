@@ -827,7 +827,10 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     Layer.provideMerge(MilestoneHub.layer),
     Layer.provideMerge(Layer.merge(layerTaskFolders, LayoutCommandApprovalWrites.layer)),
     Layer.provideMerge(RuntimeLayer.layerEventInfrastructure),
-    Layer.provideMerge(Layer.merge(ProjectStore.layer, ThreadSearch.layer)),
+    // Settlement registers queued settle scripts in PendingSettleScripts; storage cleanup reads them.
+    Layer.provideMerge(
+      Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
+    ),
     Layer.provideMerge(SecretCheck.layer),
     Layer.provideMerge(SecretResolver.layer),
     // Above the settings it writes when a theme is applied.
@@ -854,10 +857,6 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
           Layer.provide(layerNativeMonitor),
         ),
       ),
-  // Settlement registers queued settle scripts in PendingSettleScripts; storage cleanup reads them.
-  Layer.provideMerge(
-    Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
-  ),
     ),
     Layer.provideMerge(ProviderRegistry.layer),
     Layer.provideMerge(

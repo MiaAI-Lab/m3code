@@ -61,7 +61,13 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   messageResolver: MessageResolver;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
+  inferenceServers: Parameters<typeof providerInstanceInferenceLabel>[2];
 }) {
+  const label = providerInstanceInferenceLabel(
+    props.entry.displayName,
+    props.entry.snapshot,
+    props.inferenceServers,
+  );
   const isUnavailable = !isProviderInstancePickerReady(props.entry);
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
   const unavailableSelectionIsReachable =
@@ -71,8 +77,8 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)
     : isContextDisabled
-      ? (props.getDisabledInstanceTooltip?.(props.entry) ?? props.entry.displayName)
-      : props.entry.displayName;
+      ? (props.getDisabledInstanceTooltip?.(props.entry) ?? label)
+      : label;
 
   const button = (
     <Toolbar.Button
@@ -98,7 +104,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       focusableWhenDisabled={!isDisabled}
       aria-pressed={props.selected}
       type="button"
-      aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
+      aria-label={isUnavailable || isContextDisabled ? tooltip : label}
     >
       <ProviderInstanceIcon
         driverKind={props.entry.driverKind}
@@ -250,16 +256,9 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               messageResolver={m}
               onSelectInstance={props.onSelectInstance}
               setHoveredInstanceId={setHoveredInstanceId}
+              inferenceServers={inferenceServers}
             />
           ))}
-            const label = providerInstanceInferenceLabel(
-              entry.displayName,
-              entry.snapshot,
-              inferenceServers,
-            );
-                ? (props.getDisabledInstanceTooltip?.(entry) ?? label)
-                : label;
-                aria-label={isUnavailable || isContextDisabled ? tooltip : label}
         </div>
       </div>
     </Toolbar.Root>

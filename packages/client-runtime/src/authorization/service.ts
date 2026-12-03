@@ -274,16 +274,12 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ? yield* resolveDirectBearerWebSocketConnection({
               wsBaseUrl: input.wsBaseUrl,
               bearerToken: input.bearerToken,
-              clientMetadata: presentation.metadata,
-              connectionMethod: input.connectionMethod,
             })
           : {
               socketUrl: yield* resolveRemoteWebSocketConnectionUrl({
                 wsBaseUrl: input.wsBaseUrl,
                 httpBaseUrl: input.httpBaseUrl,
                 bearerToken: input.bearerToken,
-                clientMetadata: presentation.metadata,
-                connectionMethod: input.connectionMethod,
               }).pipe(
                 Effect.mapError(mapRemoteEnvironmentError),
                 Effect.provideService(HttpClient.HttpClient, httpClient),

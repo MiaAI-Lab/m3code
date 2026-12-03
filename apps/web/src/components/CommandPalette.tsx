@@ -2095,7 +2095,6 @@ function OpenCommandPaletteDialog(props: {
     closeProjectView = captureProjectViewClose(),
   ) => {
     if (await addProjectAtPath(input)) closeProjectView();
-    const cwd = resolveProjectPathForDispatch(rawCwd, input.currentProjectCwd, input.platform);
   };
 
   const handleAddProject = async (rawCwd: string, closeProjectView?: () => void) => {

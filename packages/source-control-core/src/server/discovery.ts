@@ -338,13 +338,6 @@ export function probeSourceControlProvider(input: {
         );
       }
       const version = probeCli({ spec, process: input.process, cwd: input.cwd });
-      if (spec.rejectedVersionMeansMissing === true) {
-        return Effect.flatMap(version, (item) =>
-          item.status === "available"
-            ? Effect.map(auth, (auth) => ({ ...item, auth }))
-            : Effect.succeed(missing(item)),
-        );
-      }
       return Effect.all([version, auth], { concurrency: "unbounded" }).pipe(
         Effect.map(([item, auth]) =>
           item.status === "available" ? { ...item, auth } : missing(item),

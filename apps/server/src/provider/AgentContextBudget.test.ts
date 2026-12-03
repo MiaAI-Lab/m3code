@@ -159,33 +159,23 @@ it.effect("only request_secret and send_to_user ask Claude Code to load them up 
 it.effect("agent context matches the committed budget", () =>
   Effect.gen(function* () {
     const mcp = yield* McpServer.McpServer;
+    // No agent in a thread is offered these, so they cost no agent any context.
+    const threadTools = mcp.tools
+      .filter(({ annotations }) => {
+        const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);
+        return (
+          enabledWhen !== McpInvocationContext.hiddenFromThreads &&
+          enabledWhen !== McpInvocationContext.linkedCallersOnly
+        );
+      })
+      .map(({ tool }) => tool);
     const measured = {
       claudeSystemAppendBytes: utf8Bytes(claudeSystemAppend()),
       codexAdditionalContextBytes: utf8Bytes(codexAdditionalContext()),
       // The model sees name, description and inputSchema; the rest is protocol metadata.
-      mcpToolListJsonBytes: mcpToolListJsonBytes(
-        mcp.tools.map(({ tool }) => tool),
-        "full",
-      ),
+      mcpToolListJsonBytes: mcpToolListJsonBytes(threadTools, "full"),
       // What a Pi session with the lean tool profile advertises.
-      mcpLeanToolListJsonBytes: mcpToolListJsonBytes(
-        mcp.tools.map(({ tool }) => tool),
-        "lean",
-          mcp.tools
-            // No agent in a thread is offered these, so they cost no agent any context.
-            .filter(({ annotations }) => {
-              const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);
-              return (
-                enabledWhen !== McpInvocationContext.hiddenFromThreads &&
-                enabledWhen !== McpInvocationContext.linkedCallersOnly
-              );
-            })
-            .map(({ tool }) => ({
-              name: tool.name,
-              description: tool.description,
-              inputSchema: tool.inputSchema,
-            })),
-      ),
+      mcpLeanToolListJsonBytes: mcpToolListJsonBytes(threadTools, "lean"),
     };
 
     expect(
