@@ -121,7 +121,6 @@ function StatsGrid({ children }: { children: ReactNode }) {
   );
 }
 
-
 function formatProcessType(
   process: ServerProcessDiagnosticsEntry,
   resolve: MessageResolver,
