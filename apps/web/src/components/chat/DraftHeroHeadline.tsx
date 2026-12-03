@@ -18,7 +18,12 @@ import { useScratchProject } from "~/hooks/useScratchProject";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import { useClientSettings } from "~/hooks/useSettings";
 import { seedDraftModelSelection } from "~/lib/seedDraftModelSelection";
-import { deriveLogicalProjectKeyFromSettings, pickableProjectGroups, selectProjectGroupingSettings, groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  deriveLogicalProjectKeyFromSettings,
+  pickableProjectGroups,
+  selectProjectGroupingSettings,
+  groupIconFallbacks,
+} from "@t3tools/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
