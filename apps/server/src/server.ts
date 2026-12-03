@@ -845,10 +845,10 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
         InferenceStops.layer,
         InferenceImageChecks.layer,
         InferenceGatewayAccess.layerRefreshLinkedInstances,
-    ProviderInstanceRegistryHydration.layer.pipe(
-      Layer.provide(SqlitePersistence.layerConfig),
-      Layer.provide(layerNativeMonitor),
-    ),
+        ProviderInstanceRegistryHydration.layer.pipe(
+          Layer.provide(SqlitePersistence.layerConfig),
+          Layer.provide(layerNativeMonitor),
+        ),
       ),
     ),
     Layer.provideMerge(ProviderRegistry.layer),
