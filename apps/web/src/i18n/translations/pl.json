@@ -3921,6 +3921,21 @@
     },
     " opuściła swoją stronę i została zatrzymana"
   ],
+  "796b81c4875c4feb": [
+    "The ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " app needs a newer ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    " server on this environment. Update the server to use it."
+  ],
   "5ef18e4d39b398bf": [
     "Nie udało się wczytać aplikacji ",
     {
@@ -8640,7 +8655,7 @@
   "a6a6dc235b108747": "Pozwól agentom korzystać z udostępnionej przeglądarki. Projekty mogą to nadpisać.",
   "ea5fed973bfc1aca": "Resetuj dostęp domyślnej przeglądarki do wartości domyślnej",
   "19e1f74805f4a1fb": "Dostęp agentów do przeglądarki",
-  "b395b88284e3bca2": "Show the floating preview when an agent opens a browser or device unless the agent says otherwise.",
+  "d6ccca83a1676fcb": "Show the floating preview when an agent opens a browser or device unless the agent says otherwise, and when you close the right panel.",
   "6aadfd59cf60b4b5": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "e4a7ec61190bc1f9": "Automatyczne pokazywanie pływającego podglądu",
   "3705c53cb3e76a28": "Nie udało się wyczyścić danych {name}''s",
