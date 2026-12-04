@@ -236,7 +236,7 @@ export function M3PluginSlotHost() {
       });
       const json = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !json.ok) {
-        setStatusBanner(json.error ?? gt("Install failed"));
+        setStatusBanner(json.error ?? gt`Install failed`);
       } else {
         setInstallSource("");
         await fetchPlugins();
@@ -286,7 +286,7 @@ export function M3PluginSlotHost() {
     try {
       await fetch(`${API_BASE}/reload`, { method: "POST" });
       await fetchPlugins();
-      setStatusBanner(gt("Plugins reloaded"));
+      setStatusBanner(gt`Plugins reloaded`);
       window.setTimeout(() => setStatusBanner(null), 2500);
     } catch {
       // Ignore transient network errors during reload.
@@ -575,7 +575,7 @@ export function M3PluginSlotHost() {
               <input
                 value={installSource}
                 onChange={(event) => setInstallSource(event.target.value)}
-                placeholder={gt("Local path, git URL, or github:owner/repo")}
+                placeholder={gt`Local path, git URL, or github:owner/repo`}
                 disabled={busy}
                 style={{
                   flex: 1,
@@ -734,7 +734,7 @@ export function M3PluginSlotHost() {
                           cursor: "pointer",
                         }}
                       >
-                        {plugin.enabled ? gt("Disable") : gt("Enable")}
+                        {plugin.enabled ? gt`Disable` : gt`Enable`}
                       </button>
                       <button
                         type="button"
@@ -765,7 +765,7 @@ export function M3PluginSlotHost() {
           void fetchPlugins();
           setManagerOpen((open) => !open);
         }}
-        aria-label={gt("M3 Plugins")}
+        aria-label={gt`M3 Plugins`}
         style={{
           position: "fixed",
           bottom: 14,

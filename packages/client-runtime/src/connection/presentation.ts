@@ -118,11 +118,11 @@ export function connectionSecurityBadge(input: {
 
 export function connectionSecurityBadgeText(
   badge: ConnectionSecurityBadge,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   switch (badge.kind) {
     case "local":
-      return resolve(msg("Local", { $context: "connection security" }));
+      return resolve(msg({ context: "connection security" })`Local`);
     case "e2ee-transport":
       return resolve(msg("E2EE (Tailscale / SSH)"));
     case "e2ee-app":

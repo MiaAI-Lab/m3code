@@ -73,7 +73,7 @@ export function PullRequestRoutingSettings() {
                     {entry.target.label}
                   </Text>
                   <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-                    {connectionCatalogDisplayUrl(entry) ?? gt("M3 Connect")}
+                    {connectionCatalogDisplayUrl(entry) ?? gt`M3 Connect`}
                   </Text>
                 </View>
                 <Text className="text-sm text-foreground-muted">

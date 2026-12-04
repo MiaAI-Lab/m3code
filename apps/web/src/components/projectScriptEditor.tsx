@@ -94,7 +94,7 @@ export function ProjectScriptFlags({
     <>
       {script.runOnWorktreeCreate ? (
         <span className="shrink-0 rounded-sm border border-border/60 px-1.5 py-px text-2xs font-normal text-muted-foreground">
-          {gt("setup", { $context: "badge, action runs when a worktree is created" })}
+          {gt({ context: "badge, action runs when a worktree is created" })`setup`}
         </span>
       ) : null}
       {script.runOnSettle ? (

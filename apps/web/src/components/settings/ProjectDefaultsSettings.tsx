@@ -357,13 +357,11 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   const environmentRow = !isProjectScope ? (
     <SettingsRow
       {...searchableSetting("default-thread-environment")}
-      description={gt(
-        "Default environment for new threads. Automatic uses your last used or primary environment.",
-      )}
+      description={gt`Default environment for new threads. Automatic uses your last used or primary environment.`}
       resetAction={
         defaultThreadEnvironmentId !== null ? (
           <SettingResetButton
-            ariaLabel={gt("Reset default environment to automatic")}
+            ariaLabel={gt`Reset default environment to automatic`}
             onClick={() => void updateClientSettings({ defaultThreadEnvironmentId: null })}
           />
         ) : null
@@ -381,13 +379,13 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
             }
           }}
         >
-          <SelectTrigger size="sm" aria-label={gt("Default thread environment")}>
+          <SelectTrigger size="sm" aria-label={gt`Default thread environment`}>
             <SelectValue>
               {(value: string | null) =>
                 value === null || value === "automatic"
-                  ? gt("Automatic")
+                  ? gt`Automatic`
                   : (selectedDefaultEnvironment?.label ??
-                    gt("Unavailable", { $context: "setting value cannot be read" }))
+                    gt({ context: "setting value cannot be read" })`Unavailable`)
               }
             </SelectValue>
           </SelectTrigger>
