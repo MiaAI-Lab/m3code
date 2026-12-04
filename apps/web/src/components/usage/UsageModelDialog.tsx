@@ -2,7 +2,7 @@ import {
   type LocalUsageModels,
   localUsageModelCost,
 } from "@t3tools/client-runtime/state/provider-instance-display";
-import { T, useGT, useLocale, Var } from "gt-react";
+import { T, useGT, useLocale, Var, plural, part } from "gt-react";
 import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { isModelCostUnknown, type ModelTotals } from "@t3tools/shared/usageMerge";
 
@@ -71,20 +71,20 @@ export function UsageModelDialog({
   const stats = [
     localCost === "estimate"
       ? {
-          label: gt("Estimated equivalent API spend"),
+          label: gt`Estimated equivalent API spend`,
           value: formatUsd(model.estimatedCostUsd, locale),
         }
       : localCost === "local"
-        ? { label: gt("Cost"), value: gt("Local") }
+        ? { label: gt`Cost`, value: gt`Local` }
         : {
-            label: gt("Cost"),
-            value: costUnknown ? gt("Unpriced") : formatUsd(model.costUsd, locale),
+            label: gt`Cost`,
+            value: costUnknown ? gt`Unpriced` : formatUsd(model.costUsd, locale),
           },
-    { label: gt("Tokens"), value: formatTokens(model.totalTokens) },
+    { label: gt`Tokens`, value: formatTokens(model.totalTokens) },
     perMillion === null
       ? null
-      : { label: gt("Per 1M tokens"), value: formatUsd(perMillion, locale) },
-    hitRate === null ? null : { label: gt("Cache hit"), value: formatPercent(hitRate) },
+      : { label: gt`Per 1M tokens`, value: formatUsd(perMillion, locale) },
+    hitRate === null ? null : { label: gt`Cache hit`, value: formatPercent(hitRate) },
   ].filter((stat) => stat !== null);
 
   return (
@@ -108,7 +108,7 @@ export function UsageModelDialog({
             {presentation.label}
             {costUnknown
               ? ""
-              : ` · ${gt("{share} of cost", { share: formatPercent(model.costShare) })}`}
+              : ` · ${gt`${{ share: formatPercent(model.costShare) }} of cost`}`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -139,19 +139,19 @@ export function UsageModelDialog({
             <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {costUnknown ? null : (
                 <UsageShareBar
-                  label={gt("Cost by type")}
+                  label={gt`Cost by type`}
                   segments={costTypeSegments(usage.categoryCost)}
                   format={(value: number) => formatUsd(value, locale)}
                 />
               )}
               <UsageShareBar
-                label={gt("Tokens by type")}
+                label={gt`Tokens by type`}
                 segments={tokenTypeSegments(model.tokens)}
                 format={formatTokens}
               />
               {usage.speedCost.fast + usage.speedCost.ultrafast > 0 ? (
                 <UsageShareBar
-                  label={gt("Cost by speed")}
+                  label={gt`Cost by speed`}
                   segments={speedCostSegments(usage.speedCost)}
                   format={(value: number) => formatUsd(value, locale)}
                   aside={<SpeedPremium premiumUsd={usage.speedCost.premium} />}
@@ -162,10 +162,8 @@ export function UsageModelDialog({
         </DialogPanel>
         {model.unpricedTokens > 0 ? (
           <DialogFooter variant="bare" className="items-center sm:justify-between">
-            <span className="text-xs text-muted-foreground">
-              {gt("{tokens} tokens have no known price", {
-                tokens: formatTokens(model.unpricedTokens),
-              })}
+            <span className="text-xs text-muted-foreground sm:flex-1">
+              {gt`${plural({ n: Math.round(model.unpricedTokens) }, { one: part`${{ tokens: formatTokens(model.unpricedTokens) }} token has no known price`, other: part`${{ tokens: formatTokens(model.unpricedTokens) }} tokens have no known price` })}`}
             </span>
             <Button onClick={onSetPrice}>
               <T>Set price</T>

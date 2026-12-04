@@ -21,7 +21,7 @@ export function profileMissingError(connectionId: string): ConnectionBlockedErro
   return new ConnectionBlockedError({
     reason: "configuration",
     ...translatableDetail(
-      msg("Connection profile {connectionId} is unavailable.", { connectionId }),
+      msg`Connection profile ${{ connectionId }} is unavailable.`,
     ),
     hop: "device",
   });
@@ -31,7 +31,7 @@ export function credentialMissingError(connectionId: string): ConnectionBlockedE
   return new ConnectionBlockedError({
     reason: "authentication",
     ...translatableDetail(
-      msg("Connection credential {connectionId} is unavailable.", { connectionId }),
+      msg`Connection credential ${{ connectionId }} is unavailable.`,
     ),
     hop: "device",
   });
@@ -54,10 +54,7 @@ export function environmentMismatchError(input: {
   return new ConnectionBlockedError({
     reason: "configuration",
     ...translatableDetail(
-      msg(
-        "This address now runs a different M3 Code install ({actual}, not {expected}). Remove this connection and add it again.",
-        { actual: input.actual, expected: input.expected },
-      ),
+      msg`This address now runs a different M3 Code install (${{ actual: input.actual }}, not ${{ expected: input.expected }}). Remove this connection and add it again.`,
     ),
   });
 }

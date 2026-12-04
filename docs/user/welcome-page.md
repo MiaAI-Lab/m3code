@@ -22,34 +22,15 @@ unreadable settings with defaults.
 
 ## Agents
 
-M3 Code lists the agents it found on the computer first, ready ones on top.
-**Add more agents** lists every other agent M3 Code supports, A to Z. When no agent
-is found, it reads **Set up an agent** and opens by itself:
+M3 Code lists detected agents first (ready ones on top), followed by **Add more agents** for all other supported providers:
 
-- **Turn on** enables an agent that is off on this computer, including one only
-  some projects use. M3 Code then checks whether it is installed and signed in.
-- For Claude Code, **Install** or **Sign in** opens a terminal with the correct
-  command ready to run. Install uses the vendor's own installer, which keeps
-  **Update now** working in Settings.
-- For Codex, **Set up** offers sign-in with your ChatGPT account or your own
-  Codex CLI. **Use existing CLI** opens the terminal to install or sign in, and
-  **Continue with ChatGPT** stays available until Codex is signed in.
-- When M3 Code knows an installed version does not work with it, **Update** opens
-  the agent in **Settings → Providers**, which shows the version to use and updates it
-  when it can.
-- Other agents, and agents that could not load, open their page in
-  **Settings → Providers**.
-- **Browse** opens the ACP Registry for more agents.
+- **Turn on**: Enables a disabled provider and checks its install and sign-in status.
+- **Claude Code**: **Install** or **Sign in** opens a setup terminal using the vendor's installer (so **Update now** keeps working in Settings).
+- **Codex**: **Set up** offers ChatGPT sign-in or your existing Codex CLI.
+- **Outdated or other agents**: **Update** or selecting the agent opens its page in **Settings → Providers**. **Browse** opens the ACP Registry.
+- **Desktop CLI**: Click **Add to PATH** if the `t3` command isn't yet on your shell `PATH`.
 
-On the desktop app, when the folder of the `t3` command is not on your `PATH`,
-**Add to PATH** adds one line to your shell's startup file.
-
-The setup terminal uses the home directory and environment configured for the
-provider instance. Sensitive values remain redacted in Settings and
-terminal metadata while the terminal process can use them.
-
-**Start** waits for one ready agent. Select **Start without an agent** to finish
-without one. Checked projects are still imported.
+Click **Start** once at least one agent is ready, or **Start without an agent** to enter the app immediately (checked projects still import).
 
 ## Phone
 
@@ -69,18 +50,9 @@ are listed first, newest activity on top. When the remote is on GitHub, the
 group shows the repository as `owner/name`. Clones with the same remote share
 one group. Directories that are not git repositories sit under "Other folders".
 
-The page offers git repositories active within the last 30 days with at least
-three conversations, already checked. Projects already in M3 Code are not checked
-again. Uncheck the box to start without them, or
-select **Review all** to pick from everything found, with "Select all" and
-"Select none". Linked worktrees of bare repositories
-can be offered as separate projects. Conversations in other linked git worktrees
-count toward their main checkout, so a repository is offered even if you only
-worked in its worktrees. Codex scratch directories under `Documents/Codex`, and
-anything under `Downloads` are not offered.
+## Projects and conversation import
 
-A large or malformed history can reach the scan limit. M3 Code keeps the
-projects it found and warns when projects or conversations may be missing.
+M3 Code scans directories used by Claude Code, Codex, and Pi (turn on Pi under **Add more agents** to include Pi sessions).
 
 Imported projects include Claude, Codex, OpenCode and Pi conversations active within the last
 30 days. You can continue those conversations in M3 Code. Pi is off by default:
@@ -116,12 +88,8 @@ records every time, so opening the page again does not import it. It ignores
 malformed records and conversations with no messages, such as a session opened
 in an editor but never used. It skips unreadable or unparseable conversations.
 
-Each import attempt reads up to 100 conversations and 4 GiB per project.
-Conversations with no messages count toward the 4 GiB but not the 100. To
-continue a large batch, open the Welcome page again and pick the project in
-**Review all**. Completed conversations are not imported again. You can continue
-without the remaining history.
+Conversation import is best-effort:
 
-You can start without importing. While an import runs, M3 Code stays on the
-Welcome page. If you quit, open the Welcome page again from **Settings → About**; the
-projects you started stay checked.
+- Keeps the first user prompt and the most recent visible user/assistant messages (up to 200 messages total), omitting tool activity and attachments.
+- Skips malformed/empty sessions, files over 4 GiB, sessions over 32 MiB of kept text/metadata, or sessions with over 100,000 records.
+- Each import pass reads up to 100 conversations and 4 GiB per project. Reopen the Welcome page and select the project in **Review all** to continue importing a larger batch; already-imported conversations are skipped.
