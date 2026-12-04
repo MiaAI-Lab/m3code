@@ -6,6 +6,7 @@ import { composerContextEditorTokens, composerSkillLabels } from "../lib/compose
 import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
+import { useMessages } from "gt-react-native";
 import { TextInputWrapper } from "expo-paste-input";
 import {
   useCallback,
@@ -147,6 +148,7 @@ export function ComposerEditor({
   contentInsetVertical = 0,
   ...props
 }: ComposerEditorProps) {
+  const messages = useMessages();
   const nativeRef = useRef<NativeComposerEditorRef>(null);
   const mostRecentEventCountRef = useRef(0);
   const [mostRecentEventCount, setMostRecentEventCount] = useState(0);
@@ -223,7 +225,7 @@ export function ComposerEditor({
                   : token.type === "citation"
                     ? token.value
                     : basename(token.value).normalize("NFC"),
-          detail: token.type === "context" ? composerChipSizeSuffix(record) : "",
+          detail: token.type === "context" ? composerChipSizeSuffix(record, messages) : "",
           iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
           tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
         };
@@ -238,6 +240,7 @@ export function ComposerEditor({
     modelTokens,
     theme,
     chipTextColor,
+    messages,
   ]);
   // Every render resolves against the snapshot history, so a render whose
   // (value, selection) lags the acknowledged native state is stamped behind

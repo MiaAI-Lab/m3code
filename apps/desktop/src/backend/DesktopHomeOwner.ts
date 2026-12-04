@@ -95,9 +95,7 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
   Option.match(owner, {
     onNone: () =>
       m(
-        msg(
-          "Another M3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-        ),
+        msg("Another M3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server."),
       ),
     onSome: (owner) => {
       const variables = {
@@ -107,31 +105,11 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       };
       if (owner.serviceManaged) {
         return owner.serverVersion
-          ? m(
-              msg(
-                "The M3 Code background service is using this T3 home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-              ),
-              variables,
-            )
-          : m(
-              msg(
-                "The M3 Code background service is using this T3 home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-              ),
-              variables,
-            );
+          ? m(msg`The M3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`t3 service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.`)
+          : m(msg`The M3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`t3 service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.`);
       }
       return owner.serverVersion
-        ? m(
-            msg(
-              "Another M3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}, version {version}). If a M3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-            ),
-            variables,
-          )
-        : m(
-            msg(
-              "Another M3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}). If a M3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-            ),
-            variables,
-          );
+        ? m(msg`Another M3 Code server (for example \`t3 serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a M3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.`)
+        : m(msg`Another M3 Code server (for example \`t3 serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a M3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen M3 Code. You can also set a separate T3CODE_HOME and pair with the running server.`);
     },
   });
