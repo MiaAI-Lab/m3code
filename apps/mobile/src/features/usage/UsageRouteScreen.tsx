@@ -223,14 +223,6 @@ function UsageScreen(props: {
   const providers = <ProviderSection merged={merged} metric={metric} compact={wide} />;
 
   const showEnvironmentFilter = environments.length > 0 || selectedEnvironmentIds !== null;
-  const selectEnvironment = (value: string) => {
-    if (value === "all") {
-      setSelectedEnvironmentIds(null);
-      return;
-    }
-    const id = EnvironmentId.make(value);
-    setSelectedEnvironmentIds((selected) => toggleUsageEnvironment(selected, environments, id));
-  };
   const environmentMenu = {
     title: gt("Filter usage environments"),
     icon:
@@ -242,15 +234,18 @@ function UsageScreen(props: {
         id: "all",
         title: gt("All environments"),
         selected: selectedEnvironmentIds === null,
-        onPress: () => selectEnvironment("all"),
+        onPress: () => setSelectedEnvironmentIds(null),
       },
       ...environments.map((environment) => ({
-        id: environment.environmentId,
+        id: `environment:${environment.environmentId}`,
         title: environment.label,
         subtitle: usageEnvironmentStatus(environment, refreshingUsage, m),
         selected:
           selectedEnvironmentIds === null || selectedEnvironmentIds.has(environment.environmentId),
-        onPress: () => selectEnvironment(environment.environmentId),
+        onPress: () =>
+          setSelectedEnvironmentIds((selected) =>
+            toggleUsageEnvironment(selected, environments, environment.environmentId),
+          ),
       })),
     ],
   };
@@ -571,10 +566,13 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
       <Text className="text-sm text-foreground-muted">
         {metric === "cost"
           ? gt("* if billed at full API rate")
-          : gt("{count, plural, other {Across {sessions} sessions}}", {
-              count: merged.sessions,
-              sessions: formatCount(merged.sessions),
-            })}
+          : gt(
+              "{count, plural, one {Across {sessions} session} other {Across {sessions} sessions}}",
+              {
+                count: merged.sessions,
+                sessions: formatCount(merged.sessions),
+              },
+            )}
       </Text>
     </View>
   );
@@ -713,7 +711,10 @@ function TotalsSection(props: {
           columns={props.columns}
           label={gt("Uncached input")}
           value={formatTokens(merged.uncachedInputTokens)}
-          detail={gt("{tokens} cache writes", { tokens: formatTokens(merged.cacheCreationTokens) })}
+          detail={gt(
+            "{n, plural, one {{tokens} token written to cache} other {{tokens} tokens written to cache}}",
+            { n: merged.cacheCreationTokens, tokens: formatTokens(merged.cacheCreationTokens) },
+          )}
         />
         <MetricCell
           columns={props.columns}

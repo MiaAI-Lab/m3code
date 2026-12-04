@@ -10,7 +10,15 @@ const Url = TrimmedNonEmptyString.check(Schema.isMaxLength(PREVIEW_URL_MAX_LENGT
 export const ConfiguredLocalServerUrls = Schema.Array(Url).check(
   Schema.isMaxLength(CONFIGURED_LOCAL_SERVER_URLS_MAX_ITEMS),
 );
-const Title = Schema.String.check(Schema.isMaxLength(512));
+export const PREVIEW_TITLE_MAX_LENGTH = 512;
+export const truncatePreviewTitle = (title: string) => {
+  const cut = title.slice(0, PREVIEW_TITLE_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/u, "");
+  // Regional indicators pair from the start of a run, so an odd run before the cut splits a flag.
+  const indicators = /\p{RI}+$/u.exec(cut)?.[0].length ?? 0;
+  return indicators % 4 === 2 && /^\p{RI}/u.test(title.slice(cut.length)) ? cut.slice(0, -2) : cut;
+};
+
+const Title = Schema.String.check(Schema.isMaxLength(PREVIEW_TITLE_MAX_LENGTH));
 
 export const PreviewTabId = TrimmedNonEmptyString.check(Schema.isMaxLength(128));
 export type PreviewTabId = typeof PreviewTabId.Type;
@@ -140,7 +148,7 @@ export type PreviewNavStatus = typeof PreviewNavStatus.Type;
 export const PreviewRuntime = Schema.Literals(["desktop", "server"]);
 export type PreviewRuntime = typeof PreviewRuntime.Type;
 
-/** JSON reason for preview stream close code 4503; must fit the 123-byte close-reason limit. */
+/** Sent as a `hostSetup` message, then as the JSON reason for close code 4503 (shortened to fit 123 bytes). */
 export const PreviewStreamHostSetup = Schema.Struct({
   need: Schema.Literals(["sandbox", "libraries"]),
   command: Schema.String,

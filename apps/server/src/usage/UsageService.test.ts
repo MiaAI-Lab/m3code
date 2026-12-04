@@ -1,6 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - the suite seeds and grows real
 // transcript trees on disk, outside the service's Effect FileSystem.
-import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -261,18 +260,6 @@ const NARROW_WINDOW: UsageSummaryInput = {
   sinceDay: UsageDay.make("2026-09-01"),
   untilDay: UsageDay.make("2026-09-02"),
 };
-
-// Each waiting gate holds a libuv thread; allow at most three.
-const makeGate = (path: string, lastWriteSeconds?: number) =>
-  Effect.promise(async () => {
-    NodeChildProcess.execFileSync("mkfifo", [path]);
-    if (lastWriteSeconds !== undefined) {
-      await NodeFSP.utimes(path, lastWriteSeconds, lastWriteSeconds);
-    }
-  });
-
-const openGate = (path: string) =>
-  Effect.promise(async () => (await NodeFSP.open(path, "w")).close());
 
 const replaceFile = (path: string, content: string) =>
   Effect.promise(async () => {
@@ -2589,6 +2576,55 @@ describe("UsageService", () => {
     }),
   );
 
+  it.effect("keeps Antigravity history from a removed instance's T3-managed profile", () =>
+    Effect.gen(function* () {
+      const { settings, home } = yield* setup;
+      const prefix = "usage-service-antigravity-removed-profile-test";
+      const stateDir = NodePath.join(home, prefix, "userdata");
+      const conversations = NodePath.join(
+        stateDir,
+        "providers",
+        "antigravity",
+        // sha256("antigravity-2"), a profile whose instance is no longer in providerInstances.
+        "97f81140feefaccf1e7435718682af520bf6d1a03bfba6ea2eed5c2cabf8be73",
+        "antigravity-acp",
+        "conversations",
+      );
+      yield* Effect.promise(async () => {
+        await NodeFSP.mkdir(conversations, { recursive: true });
+        const db = new NodeSqlite.DatabaseSync(NodePath.join(conversations, "profile.db"));
+        try {
+          db.exec("CREATE TABLE steps (idx INTEGER, metadata BLOB)");
+          // Step protobuf: 100 input tokens, 7 output tokens, and 2026-08-01T10:00Z.
+          const metadata = new Uint8Array([
+            0x4a,
+            4,
+            0x10,
+            100,
+            0x18,
+            7,
+            ...Buffer.from("420608a087b7d306", "hex"),
+          ]);
+          db.prepare("INSERT INTO steps VALUES (?, ?)").run(0, metadata);
+        } finally {
+          db.close();
+        }
+      });
+      yield* Effect.gen(function* () {
+        assert.notProperty(settings.providerInstances, "antigravity-2");
+        const service = yield* UsageService.make;
+        const summary = yield* service.readSummary(WINDOW);
+        const root = yield* Effect.promise(() => NodeFSP.realpath(conversations));
+        assert.strictEqual(
+          summary.buckets
+            .filter((bucket) => bucket.provider === "antigravity" && bucket.sourcePath === root)
+            .reduce((sum, bucket) => sum + bucket.totals.outputTokens, 0),
+          7,
+        );
+      }).pipe(Effect.provide(layerService({ prefix, home, settings })));
+    }),
+  );
+
   it.effect("reads configured and disabled accounts once across shared and aliased homes", () =>
     Effect.gen(function* () {
       const { transcript, settings, home } = yield* setup;
@@ -3447,7 +3483,7 @@ describe("UsageService", () => {
             60 + 20 * (version === 4 ? 1 : 2),
           );
           yield* upgraded.awaitPersisted;
-          assert.strictEqual(SCAN_CACHE_FILE_NAME, "usage-scan-cache-v17.json");
+          assert.strictEqual(SCAN_CACHE_FILE_NAME, "usage-scan-cache-v18.json");
           assert.deepStrictEqual(
             (yield* Effect.promise(() => NodeFSP.readdir(stateDir)))
               .filter((name) => name.startsWith("usage-scan-cache"))
@@ -3907,34 +3943,42 @@ describe("UsageService", () => {
     }),
   );
 
-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
-    "keeps a newer cached read when a slower scan of another window finishes later",
-    () =>
-      Effect.gen(function* () {
-        const { transcript, settings, home } = yield* setup;
-        const dir = NodePath.dirname(transcript);
-        const probe = NodePath.join(dir, "probe.jsonl");
-        const hold = NodePath.join(dir, "hold.jsonl");
-        yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
-        yield* makeGate(probe, BEFORE_NARROW_WINDOW);
-        yield* makeGate(hold, BEFORE_NARROW_WINDOW);
-        yield* Effect.gen(function* () {
-          const service = yield* UsageService.make;
-          const wide = yield* service.readSummary(WINDOW).pipe(Effect.forkChild);
-          yield* openGate(probe);
-          yield* replaceFile(transcript, claudeLine(1, 5) + claudeLine(2, 7));
-          yield* service.readSummary(NARROW_WINDOW);
-          yield* openGate(hold);
-          yield* Fiber.join(wide);
+  it.effect("keeps a newer cached read when a slower scan of another window finishes later", () =>
+    Effect.gen(function* () {
+      const { transcript, settings, home } = yield* setup;
+      yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
+      // The wide scan opens the old file, then waits until the narrow scan has cached the new one.
+      const opened = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const { open: realOpen } = yield* Effect.promise(() =>
+        vi.importActual<typeof NodeFSP>("node:fs/promises"),
+      );
+      let held = false;
+      const open = vi.spyOn(NodeFSP, "open").mockImplementation(async (path, flags, mode) => {
+        const handle = await realOpen(path, flags, mode);
+        if (path === transcript && !held) {
+          held = true;
+          opened.resolve();
+          await release.promise;
+        }
+        return handle;
+      });
+      yield* Effect.addFinalizer(() => Effect.sync(() => open.mockRestore()));
+      yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        const wide = yield* service.readSummary(WINDOW).pipe(Effect.forkChild);
+        yield* Effect.promise(() => opened.promise);
+        yield* replaceFile(transcript, claudeLine(1, 5) + claudeLine(2, 7));
+        yield* service.readSummary(NARROW_WINDOW);
+        release.resolve();
+        yield* Fiber.join(wide);
 
-          yield* Effect.promise(() =>
-            Promise.all([transcript, probe, hold].map((path) => NodeFSP.rm(path))),
-          );
-          assert.strictEqual(totalOutputTokens(yield* service.readSummary(WINDOW)), 12);
-        }).pipe(
-          Effect.provide(layerService({ prefix: "usage-service-stale-read-test", home, settings })),
-        );
-      }),
+        yield* Effect.promise(() => NodeFSP.rm(transcript));
+        assert.strictEqual(totalOutputTokens(yield* service.readSummary(WINDOW)), 12);
+      }).pipe(
+        Effect.provide(layerService({ prefix: "usage-service-stale-read-test", home, settings })),
+      );
+    }),
   );
 
   it.effect(

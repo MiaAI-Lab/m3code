@@ -42,7 +42,10 @@ workflow("greet", { version: 1, payload: Schema.Struct({}), returns: Schema.Stri
  * stands in for the real one, which needs the clock to run for as long as it is up.
  */
 const setup = Effect.fn("setup")(function* (
-  wrap: (fileSystem: FileSystem.FileSystem) => FileSystem.FileSystem = (fileSystem) => fileSystem,
+  wrap: (
+    fileSystem: FileSystem.FileSystem,
+    folder: { readonly path: string; readonly info: FileSystem.File.Info },
+  ) => FileSystem.FileSystem = (fileSystem) => fileSystem,
   engine?: (definitions: ReadonlyArray<WorkflowDefinition>) => Layer.Layer<Workflows.Workflows>,
   agents?: WorkflowAgents["Service"],
 ) {
@@ -60,6 +63,7 @@ const setup = Effect.fn("setup")(function* (
     ),
     database,
   );
+  const folder = { path: directory, info: yield* fileSystem.stat(directory) };
   const made = WorkflowRuntime.make(
     Effect.succeed(
       (definitions: ReadonlyArray<WorkflowDefinition>) =>
@@ -76,7 +80,7 @@ const setup = Effect.fn("setup")(function* (
     ),
     directory,
     Effect.succeed(true),
-  ).pipe(Effect.provideService(FileSystem.FileSystem, wrap(fileSystem)));
+  ).pipe(Effect.provideService(FileSystem.FileSystem, wrap(fileSystem, folder)));
   return { fileSystem, at, directory, made, runtime: Layer.effectContext(made) };
 });
 
@@ -145,7 +149,7 @@ it.effect(
         // The same change made outside the app is refused as a whole: the file still reads as the
         // version that runs, until it is put back.
         const told = (wanted: boolean) =>
-          workflows.watch.pipe(
+          Workflows.wholeLists(workflows.watch).pipe(
             Stream.filter((snapshot) => (snapshot.definition?.problem != null) === wanted),
             Stream.runHead,
           );
@@ -199,7 +203,7 @@ it.effect(
         // Someone breaks a file outside the app: its last good version keeps running, and the
         // other files go on changing.
         const problem = (wanted: boolean) =>
-          workflows.watch.pipe(
+          Workflows.wholeLists(workflows.watch).pipe(
             Stream.filter((snapshot) => (snapshot.definition?.problem != null) === wanted),
             Stream.runHead,
           );
@@ -287,7 +291,7 @@ it.effect(
         const workflows = yield* Workflows.Workflows;
         const definitions = yield* WorkflowRuntime.WorkflowDefinitions;
         const revision = Effect.map(
-          Stream.runHead(workflows.watch),
+          Stream.runHead(Workflows.wholeLists(workflows.watch)),
           (snapshot) => Option.getOrThrow(snapshot).definition?.revision ?? 0,
         );
         refuse = true;
@@ -300,7 +304,7 @@ it.effect(
         const before = yield* revision;
         refuse = false;
         yield* TestClock.adjust("30 seconds");
-        yield* workflows.watch.pipe(
+        yield* Workflows.wholeLists(workflows.watch).pipe(
           Stream.filter((snapshot) => (snapshot.definition?.revision ?? 0) > before),
           Stream.runHead,
         );
@@ -319,8 +323,8 @@ it.effect(
           ["greet@1", "hold@1"],
         ]);
         assert.include(
-          (yield* Stream.runHead(workflows.watch)).pipe(Option.getOrThrow).definition?.problem ??
-            "",
+          (yield* Stream.runHead(Workflows.wholeLists(workflows.watch))).pipe(Option.getOrThrow)
+            .definition?.problem ?? "",
           "did not start",
         );
       }).pipe(Effect.provide(runtime), Effect.scoped);
@@ -425,6 +429,69 @@ import * as Effect from "effect/Effect";
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
+it.effect("loads a workflow edited on disk after the folder watch recovers", () =>
+  Effect.gen(function* () {
+    const lost = yield* Deferred.make<void>();
+    let attempts = 0;
+    const { fileSystem, at, runtime } = yield* setup(
+      (real, folder) => ({
+        ...real,
+        // The once-a-second probe that reopens the watch must not wait on real I/O: the test
+        // clock moves on without it, and the probe's next tick would never come.
+        stat: (entry) => (entry === folder.path ? Effect.succeed(folder.info) : real.stat(entry)),
+        readLink: (entry) =>
+          entry === folder.path
+            ? Effect.fail(
+                PlatformError.systemError({
+                  _tag: "InvalidData",
+                  module: "FileSystem",
+                  method: "readLink",
+                  pathOrDescriptor: entry,
+                }),
+              )
+            : real.readLink(entry),
+        watch: (directory, options) =>
+          Stream.unwrap(
+            Effect.suspend(() => {
+              if (++attempts > 1)
+                return Effect.succeed(
+                  Stream.never.pipe(Stream.onStart(Effect.sync(() => options?.onReady?.()))),
+                );
+              return Effect.as(
+                Deferred.succeed(lost, undefined),
+                Stream.fail(
+                  PlatformError.systemError({
+                    _tag: "NotFound",
+                    module: "FileSystem",
+                    method: "watch",
+                    pathOrDescriptor: directory,
+                  }),
+                ),
+              );
+            }),
+          ),
+      }),
+      () => Layer.succeed(Workflows.Workflows, Workflows.disabled),
+    );
+    yield* Effect.gen(function* () {
+      const definitions = yield* WorkflowRuntime.WorkflowDefinitions;
+      const workflows = yield* Workflows.Workflows;
+      const before = (yield* definitions.read).revision;
+      yield* Deferred.await(lost);
+      yield* fileSystem.writeFileString(at("greet.ts"), greet("hello"));
+      // Recovery probes the folder with real I/O between ticks, so one big adjust can end before
+      // the next tick or the reload's debounce is waiting on the clock.
+      yield* Workflows.wholeLists(workflows.watch).pipe(
+        Stream.filter((snapshot) => (snapshot.definition?.revision ?? 0) > before),
+        Stream.runHead,
+        Effect.raceFirst(Effect.forever(TestClock.adjust("1 second"))),
+      );
+      const loaded = (yield* definitions.read).files.find((file) => file.name === "greet.ts");
+      assert.deepStrictEqual(loaded?.workflows, ["greet@1"]);
+    }).pipe(Effect.provide(runtime), Effect.scoped);
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
 it.effect("a change held back by a run goes in once that run ends, with no further edit", () =>
   Effect.gen(function* () {
     // The folder's changes are told by hand, so the test does not hang on a watcher starting.
@@ -439,7 +506,7 @@ it.effect("a change held back by a run goes in once that run ends, with no furth
       const held = yield* workflows.start("hold", {}, { idempotencyKey: "h" });
       yield* workflows.waitFor(held.runId, (run) => run.status === "waiting");
       const problem = (wanted: boolean) =>
-        workflows.watch.pipe(
+        Workflows.wholeLists(workflows.watch).pipe(
           Stream.filter((snapshot) => (snapshot.definition?.problem != null) === wanted),
           Stream.runHead,
         );
