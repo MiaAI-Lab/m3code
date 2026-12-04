@@ -521,6 +521,70 @@ describe("WorkflowRunsView", () => {
     await expect.element(runs).toMatchTextContent("Has not run yet.");
   });
 
+  it("counts the skipped runs of the workflow picked, not of every workflow", async () => {
+    setup({
+      workflows: [
+        { name: "release", version: 1, triggers: [] },
+        { name: "report", version: 1, triggers: ["webhook pings"] },
+      ],
+      runs: [
+        run({ runId: "rel", title: "Release 1.3", status: "completed", endedAt: at(3) }),
+        run({
+          runId: "s1",
+          workflow: "report",
+          title: "Ping 1",
+          status: "skipped",
+          endedAt: at(1),
+        }),
+        run({
+          runId: "s2",
+          workflow: "report",
+          title: "Ping 2",
+          status: "skipped",
+          endedAt: at(2),
+        }),
+      ],
+      questions: [],
+    });
+    await using _desktop = await desktop();
+    await using screen = await render(page());
+
+    await screen.getByRole("button", { name: "All", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Show 2 skipped" })).toBeVisible();
+    await screen.getByRole("combobox", { name: "Workflow" }).click();
+    await screen.getByRole("option", { name: "release" }).click();
+    await expect
+      .element(screen.getByRole("navigation", { name: "Workflow runs" }))
+      .not.toMatchTextContent(/skipped/);
+  });
+
+  it("shows a run of the workflow picked, not one of another workflow", async () => {
+    setup({
+      workflows: [
+        { name: "release", version: 1, triggers: [] },
+        { name: "report", version: 1, triggers: ["daily at 09:00"] },
+      ],
+      runs: [
+        run({ runId: "rep", workflow: "report", title: "Nightly report" }),
+        run({ runId: "rel", title: "Release 1.3", status: "completed", endedAt: at(3) }),
+      ],
+      questions: [],
+    });
+    await using _desktop = await desktop();
+    await using screen = await render(page());
+
+    await expect.element(screen.getByRole("article", { name: "Nightly report" })).toBeVisible();
+    await screen.getByRole("button", { name: "All", exact: true }).click();
+    await screen.getByRole("combobox", { name: "Workflow" }).click();
+    await screen.getByRole("option", { name: "release" }).click();
+    const runs = screen.getByRole("navigation", { name: "Workflow runs" });
+    await expect.element(runs.getByRole("button", { name: /Release 1\.3/ })).toBeVisible();
+    await expect
+      .element(screen.getByRole("article", { name: "Nightly report" }))
+      .not.toBeInTheDocument();
+    await expect.element(screen.getByRole("article", { name: "Release 1.3" })).toBeVisible();
+  });
+
   const KIND_KEY = "t3code:workflows:question-kind";
   const asked = (runId: string, kind?: string): WorkflowQuestion => ({
     ...question,
@@ -567,11 +631,15 @@ describe("WorkflowRunsView", () => {
 
     const runs = screen.getByRole("navigation", { name: "Workflow runs" });
     await expect
-      .element(screen.getByText("Feature wanted? 1 · Bug or intended? 1 · Other 1"))
-      .toBeVisible();
+      .element(screen.getByRole("list", { name: "Questions by kind" }))
+      .not.toBeInTheDocument();
     await expect.element(runs.getByRole("button", { name: /Sticky header/ })).toBeVisible();
 
     await screen.getByRole("combobox", { name: "Kind of question" }).click();
+    await expect
+      .element(browserPage.getByRole("option", { name: "Bug or intended? 1" }))
+      .toBeVisible();
+    await expect.element(browserPage.getByRole("option", { name: "Other 1" })).toBeVisible();
     await screen.getByRole("option", { name: "Feature wanted? 1" }).click();
     await expect.element(runs.getByRole("button", { name: /Dark mode/ })).toBeVisible();
     await expect
@@ -596,6 +664,63 @@ describe("WorkflowRunsView", () => {
     localStorage.removeItem(KIND_KEY);
   });
 
+  it("shows the quick steps that led up to a question when no other step did", async () => {
+    setup(
+      {
+        runs: [run({ runId: "ship", title: "Release 1.2", status: "waiting", detail: "approve" })],
+        questions: [question],
+      },
+      {
+        ship: [
+          step({ name: "lint", kind: "step", startedAt: at(1), endedAt: at(1) }),
+          step({ name: "build", kind: "step", startedAt: at(2), endedAt: at(2) }),
+          step({
+            name: "approve",
+            kind: "ask",
+            status: "running",
+            startedAt: at(3),
+            endedAt: null,
+          }),
+        ],
+      },
+    );
+    await using _desktop = await desktop();
+    await using screen = await render(page("ship"));
+
+    await expect.element(screen.getByText("The diff touches the installer.")).toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "What happened" }))
+      .toMatchTextContent(/lint.*build/);
+  });
+
+  it("shows the question above the steps for the selected kind", async () => {
+    localStorage.removeItem(KIND_KEY);
+    kindsAsked();
+    await using _desktop = await desktop();
+    await using screen = await render(page("dark"));
+
+    const runs = screen.getByRole("navigation", { name: "Workflow runs" });
+    await screen.getByRole("combobox", { name: "Kind of question" }).click();
+    await browserPage.getByRole("option", { name: "Feature wanted? 1" }).click();
+    await expect.element(runs.getByRole("button", { name: /Dark mode/ })).toBeVisible();
+    await expect
+      .element(runs.getByRole("button", { name: /Sticky header/ }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Kind of question" }))
+      .toMatchTextContent("Feature wanted? 1");
+    // Answered at reading width, not inside the narrow list of steps.
+    await expect.element(screen.getByRole("button", { name: "Ship", exact: true })).toBeVisible();
+    await expect
+      .element(
+        screen
+          .getByRole("navigation", { name: "Steps so far" })
+          .getByRole("button", { name: "Ship", exact: true }),
+      )
+      .not.toBeInTheDocument();
+    localStorage.removeItem(KIND_KEY);
+  });
+
   it("lists a question of a kind its workflow does not declare under Other, with those of no kind", async () => {
     localStorage.removeItem(KIND_KEY);
     setup({
@@ -607,8 +732,10 @@ describe("WorkflowRunsView", () => {
     await using screen = await render(page());
 
     const runs = screen.getByRole("navigation", { name: "Workflow runs" });
-    await expect.element(screen.getByText("Bug or intended? 1 · Other 2")).toBeVisible();
     await screen.getByRole("combobox", { name: "Kind of question" }).click();
+    await expect
+      .element(browserPage.getByRole("option", { name: "Bug or intended? 1" }))
+      .toBeVisible();
     await expect.element(screen.getByRole("option", { name: /feture/ })).not.toBeInTheDocument();
     await screen.getByRole("option", { name: "Other 2" }).click();
     await expect.element(runs.getByRole("button", { name: /Typo fix/ })).toBeVisible();

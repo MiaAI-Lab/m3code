@@ -4,6 +4,7 @@ import { assert, it } from "@effect/vitest";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { ProjectId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -18,8 +19,9 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import { expect } from "vite-plus/test";
 
-import { daily, every, Tick, webhook, WebhookRequest } from "./triggers.ts";
+import { checkTriggers, daily, every, Tick, webhook, WebhookRequest } from "./triggers.ts";
 import { issues, pullRequests } from "./forgeApi.ts";
 import { cancel, runs, signalAll, start } from "./stepServices.ts";
 import {
@@ -49,7 +51,7 @@ import {
   WorkflowForgeError,
 } from "./WorkflowForge.ts";
 import { issueReference, noteReference } from "./runReferences.ts";
-import { agent, ask } from "./workflowAgent.ts";
+import { agent, ask, settleTurn } from "./workflowAgent.ts";
 import * as Workflows from "./Workflows.ts";
 import * as WorkflowStore from "./WorkflowStore.ts";
 import type { WorkflowRun, WorkflowRunStatus } from "./WorkflowStore.ts";
@@ -819,6 +821,46 @@ const status =
   (...statuses: ReadonlyArray<WorkflowRunStatus>) =>
   (run: WorkflowRun) =>
     statuses.includes(run.status);
+
+it.effect("a paused run with an infinite retry delay stays readable and resumable", () =>
+  Effect.gen(function* () {
+    const paused = yield* Deferred.make<void>();
+    const store = Layer.effect(
+      WorkflowStore.WorkflowStore,
+      Effect.map(WorkflowStore.make, (real) =>
+        WorkflowStore.WorkflowStore.of({
+          ...real,
+          runPaused: (runId, ...rest) =>
+            Effect.tap(real.runPaused(runId, ...rest), () => Deferred.succeed(paused, undefined)),
+        }),
+      ),
+    );
+    const { boot } = yield* harness(store);
+    const definition = workflow(
+      "pause-infinity",
+      { version: 1, payload: Schema.Struct({}), resumeAfter: ["Infinity"] },
+      () => step("fail", { returns: Schema.Void, ...once }, Effect.fail("synthetic failure")),
+    );
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const { runId } = yield* workflows.start("pause-infinity", {}, { idempotencyKey: "one" });
+        yield* Deferred.await(paused);
+
+        const listed = yield* workflows.list({ status: "paused" });
+        assert.lengthOf(listed, 1);
+        assert.include(listed[0], { runId, status: "paused", resumesAt: null });
+        assert.include((yield* workflows.get(runId)).run, { status: "paused", resumesAt: null });
+        assert.isNull((yield* workflows.waitFor(runId, status("paused"))).resumesAt);
+
+        yield* workflows.resume(runId);
+        const pausedAgain = yield* workflows.waitFor(runId, (run) => run.pauses === 2);
+        assert.equal(pausedAgain.status, "paused");
+      }),
+      [definition],
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
 
 it.effect(
   "a failing step pauses its run, and resuming runs that step again and nothing before it",
@@ -1738,6 +1780,40 @@ it.effect("a cancel cut off midway still tells the run that invoked it", () =>
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
+it.effect("honors the step deadline while a restarted agent turn is still running", () =>
+  Effect.gen(function* () {
+    const startedAt = DateTime.toEpochMillis(yield* DateTime.now);
+    const continuation = yield* Deferred.make<AgentResult>();
+    const waiting = yield* Deferred.make<void>();
+    const agents = WorkflowAgents.of({
+      start: () => Effect.die("the agent already started"),
+      // Waiting for the original follows its still-running restart continuation.
+      result: () =>
+        Effect.andThen(Deferred.succeed(waiting, undefined), Deferred.await(continuation)),
+      // A stop by the original turn's ID sees that the original already ended.
+      interrupt: () => Effect.succeed("ended"),
+    });
+    const settling = yield* settleTurn({
+      agent: {
+        step: "write",
+        turn: { threadId: "thread-1", turnId: "original" },
+        startedAt,
+        timeoutMs: 60_000,
+        owesOutput: false,
+        onFailure: "return",
+      },
+    }).pipe(
+      Effect.provideService(WorkflowAgents, agents),
+      Effect.timeoutOption("2 minutes"),
+      Effect.forkChild,
+    );
+    yield* Deferred.await(waiting);
+    yield* TestClock.adjust("2 minutes");
+    const end = Option.getOrUndefined(yield* Fiber.join(settling));
+    expect(end && "result" in end ? end.result.ending : undefined).toBe("stopped");
+  }),
+);
+
 it.effect("two agents run side by side, and one past its time limit is stopped", () =>
   Effect.gen(function* () {
     const { boot, agents } = yield* harness();
@@ -1876,7 +1952,9 @@ it.effect("a watcher is sent the runs again when one changes", () =>
     yield* boot(
       Effect.gen(function* () {
         const workflows = yield* Workflows.Workflows;
-        const first = Option.getOrThrow(yield* Stream.runHead(workflows.watch));
+        const first = Option.getOrThrow(
+          yield* Stream.runHead(Workflows.wholeLists(workflows.watch)),
+        );
         assert.deepStrictEqual([first.runs, first.questions], [[], []]);
         // What exists is listed before anything has run, with what starts it.
         assert.deepInclude(first.workflows, {
@@ -1889,7 +1967,7 @@ it.effect("a watcher is sent the runs again when one changes", () =>
           { change: "c9", timeout: "1 hour" },
           { idempotencyKey: "c9" },
         );
-        const seen = yield* workflows.watch.pipe(
+        const seen = yield* Workflows.wholeLists(workflows.watch).pipe(
           Stream.filter((snapshot) => snapshot.runs.some((run) => run.status === "waiting")),
           Stream.runHead,
         );
@@ -2020,6 +2098,37 @@ it.effect("an issue opened after the workflow loaded starts one run, which can c
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
+it.effect("an unrepresentable workflow interval does not block a healthy schedule", () =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(Date.parse("2026-01-01T00:00:00Z"));
+    const { boot } = yield* harness();
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const swept = yield* Effect.exit(workflows.sweep);
+        assert.isTrue(
+          Exit.isSuccess(swept),
+          Exit.isFailure(swept) ? Cause.pretty(swept.cause) : "",
+        );
+        yield* TestClock.adjust("2 minutes");
+        yield* workflows.sweep;
+        assert.deepStrictEqual(
+          new Set((yield* workflows.list()).map((run) => run.workflow)),
+          new Set(["healthy"]),
+        );
+      }),
+      (
+        [
+          ["oversized", every("20000000 weeks")],
+          ["healthy", every("1 minute")],
+        ] as const
+      ).map(([name, trigger]) =>
+        workflow(name, { version: 1, payload: Tick, triggers: [trigger] }, () => Effect.void),
+      ),
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
 it.effect("a wait on a pull request ends when its checks have, and says how", () =>
   Effect.gen(function* () {
     const { boot, forge } = yield* harness();
@@ -2078,6 +2187,112 @@ it("hooks of different workflows never share an id", () => {
   assert.notEqual(Workflows.hookId("a.b", "c"), Workflows.hookId("a", "b.c"));
   assert.equal(Workflows.hookId("inbound", "push"), "wf-inbound.push");
 });
+
+it("every accepts bigint nanoseconds and rejects short or infinite workflow intervals", () => {
+  assert.deepStrictEqual(every(60_000_000_000n), every("1 minute"));
+  assert.throws(() => every(1_000n), /^every\(1000n\) is shorter than the shortest, one minute\.$/);
+  assert.throws(() => every("Infinity"), /^every\("Infinity"\) needs a finite interval\.$/);
+});
+
+it("a workflow refuses two daily schedules that fire at the same times", () => {
+  const twice = /^workflow\("standup"\) lists the same schedule twice\. List it once\.$/;
+  const refused = (...triggers: ReadonlyArray<ReturnType<typeof daily>>) =>
+    assert.throws(() => checkTriggers("standup", triggers), twice);
+  refused(daily("9:00"), daily("09:00"));
+  refused(daily("09:00"), daily("09:00", { weekdays: [] }));
+  refused(daily("09:00"), daily("09:00", { weekdays: [6, 5, 4, 3, 2, 1, 0] }));
+  refused(daily("09:00", { weekdays: [3, 1, 1] }), daily("09:00", { weekdays: [1, 3] }));
+  checkTriggers("standup", [daily("09:00", { weekdays: [1] }), daily("09:00")]);
+});
+
+it.effect("a daily workflow summary lists weekdays only when restricted", () =>
+  Effect.gen(function* () {
+    const { boot } = yield* harness();
+    const definitions = [
+      ["empty", daily("09:00", { weekdays: [] })],
+      ["omitted", daily("09:00")],
+      ["restricted", daily("09:00", { weekdays: [1, 3] })],
+      ["repeated", daily("09:00", { weekdays: [3, 1, 1] })],
+      ["everyDay", daily("09:00", { weekdays: [6, 5, 4, 3, 2, 1, 0] })],
+    ] as const;
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        const snapshot = Option.getOrThrow(
+          yield* Stream.runHead(Workflows.wholeLists(workflows.watch)),
+        );
+        const summaries = Object.fromEntries(
+          snapshot.workflows.map(({ name, triggers }) => [name, triggers]),
+        );
+        assert.deepStrictEqual(summaries, {
+          empty: ["daily at 09:00"],
+          omitted: ["daily at 09:00"],
+          restricted: ["daily at 09:00 on Mon, Wed"],
+          repeated: ["daily at 09:00 on Mon, Wed"],
+          everyDay: ["daily at 09:00"],
+        });
+      }),
+      definitions.map(([name, trigger]) =>
+        workflow(name, { version: 1, payload: Tick, triggers: [trigger] }, () => Effect.void),
+      ),
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
+
+it("a workflow refuses two issue triggers whose labels differ only by repetition", () => {
+  assert.throws(
+    () =>
+      checkTriggers("triage", [
+        issues.opened({ project: "p", labels: ["bug"] }),
+        issues.opened({ project: "p", labels: ["bug", "bug"] }),
+      ]),
+    /^workflow\("triage"\) lists the same trigger twice\. List it once\.$/,
+  );
+  checkTriggers("triage", [
+    issues.opened({ project: "p", labels: ["bug"] }),
+    issues.opened({ project: "p", labels: ["bug", "ui"] }),
+  ]);
+});
+
+it.effect("a daily schedule written another way after a restart keeps its next time and runs", () =>
+  Effect.gen(function* () {
+    const { boot, database } = yield* harness();
+    const db = <A, E>(query: (sql: SqlClient.SqlClient) => Effect.Effect<A, E>) =>
+      Effect.flatMap(SqlClient.SqlClient, query).pipe(Effect.provide(database));
+    const standup = (...written: Parameters<typeof daily>) =>
+      [
+        workflow(
+          "standup",
+          { version: 1, payload: Tick, triggers: [daily(...written)] },
+          () => Effect.void,
+        ),
+      ] as never;
+    const swept = Effect.flatMap(Workflows.Workflows, (workflows) => workflows.sweep).pipe(
+      Effect.andThen(
+        db((sql) => sql<{ idempotency_key: string }>`SELECT idempotency_key FROM workflow_runs`),
+      ),
+      Effect.map((runs) => runs.map((run) => run.idempotency_key)),
+    );
+    const saved = db(
+      (sql) => sql<{ trigger_id: string; next_at: string }>`SELECT * FROM workflow_triggers`,
+    );
+    // Saved by a server from before ids stopped following the spelling.
+    assert.deepStrictEqual(yield* boot(swept, standup("09:00")), []);
+    const [first] = yield* saved;
+    yield* db((sql) => sql`UPDATE workflow_triggers SET trigger_id = 'standup/daily:9:00:all'`);
+    // Down until a minute past the time, which is within what a daily schedule catches up on.
+    yield* TestClock.setTime(Date.parse(first!.next_at) + 60_000);
+    const key = `trigger:standup/daily:9:00:all:${first!.next_at}`;
+    assert.deepStrictEqual(yield* boot(swept, standup("09:00")), [key]);
+    const [moved, ...others] = yield* saved;
+    assert.deepStrictEqual(others, []);
+    assert.equal(moved!.trigger_id, "standup/daily:9:00:all");
+    assert.isAbove(Date.parse(moved!.next_at), Date.parse(first!.next_at));
+    // A crash between the start and moving on left the time it had started: not started again.
+    yield* db((sql) => sql`UPDATE workflow_triggers SET next_at = ${first!.next_at}`);
+    assert.deepStrictEqual(yield* boot(swept, standup(" 9:00", { weekdays: [] })), [key]);
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);
 
 it.effect("the sweep deletes skipped runs past the number the settings keep", () =>
   Effect.gen(function* () {
@@ -2282,7 +2497,9 @@ it.effect("questions carry their kind and runs their tags, and both can be filte
         for (const run of [feature, intended, plain]) {
           yield* workflows.waitFor(run.runId, status("waiting"));
         }
-        const snapshot = Option.getOrThrow(yield* Stream.runHead(workflows.watch));
+        const snapshot = Option.getOrThrow(
+          yield* Stream.runHead(Workflows.wholeLists(workflows.watch)),
+        );
         // The page reads the labels and their order from what the workflow declares.
         assert.deepStrictEqual(
           snapshot.workflows.find((workflow) => workflow.name === "sorter")?.asks,
@@ -2330,7 +2547,9 @@ it.effect("questions carry their kind and runs their tags, and both can be filte
         // A kind the workflow does not declare is asked all the same, and kept as it was written.
         const typo = yield* sort("d", [], "feture");
         yield* workflows.waitFor(typo.runId, status("waiting"));
-        const after = Option.getOrThrow(yield* Stream.runHead(workflows.watch));
+        const after = Option.getOrThrow(
+          yield* Stream.runHead(Workflows.wholeLists(workflows.watch)),
+        );
         assert.equal(
           after.questions.find((question) => question.runId === typo.runId)?.kind,
           "feture",
@@ -2502,3 +2721,63 @@ it("error text cuts at 2,000 units without leaving half an emoji", () => {
     `outer: ${"a".repeat(1_992)}`,
   );
 });
+
+it.effect("one run moving sends a watcher an update about that run, not the whole list", () =>
+  Effect.gen(function* () {
+    const { boot } = yield* harness();
+    yield* boot(
+      Effect.gen(function* () {
+        const workflows = yield* Workflows.Workflows;
+        // Half the other runs wait at a gate, half wait on a question to a person.
+        const park = (from: number, to: number) =>
+          Effect.forEach(
+            Array.from({ length: to - from }, (_, i) => from + i),
+            (i) =>
+              i % 2 === 0
+                ? workflows.start("gate", { gate: "south" }, { idempotencyKey: `visit/${i}` })
+                : workflows.start("sorter", { tags: [] }, { idempotencyKey: `asked/${i}` }),
+            { discard: true },
+          );
+        // The size of the first update a watcher gets after `mover` ends, let through a gate or
+        // by its question being answered.
+        const updateWhen = Effect.fnUntraced(function* (mover: string, by: "signal" | "answer") {
+          const { runId } =
+            by === "signal"
+              ? yield* workflows.start("gate", { gate: mover }, { idempotencyKey: mover })
+              : yield* workflows.start("sorter", { tags: [] }, { idempotencyKey: mover });
+          yield* workflows.waitFor(runId, status("waiting"));
+          const subscribed = yield* Deferred.make<void>();
+          const update = yield* workflows.watch.pipe(
+            Stream.tap(() => Deferred.succeed(subscribed, undefined)),
+            Stream.drop(1),
+            Stream.map((sent) => JSON.stringify(sent)),
+            Stream.filter((text) => text.includes(runId) && text.includes('"completed"')),
+            Stream.map((text) => text.length),
+            Stream.runHead,
+            Effect.forkScoped,
+          );
+          yield* Deferred.await(subscribed);
+          yield* by === "signal"
+            ? workflows.signal({ runId, wait: "through" }, "go on", { id: mover })
+            : Effect.asVoid(workflows.answer(runId, "sort", { choice: "No" }));
+          return Option.getOrThrow(yield* Fiber.join(update));
+        });
+
+        yield* park(0, 10);
+        const fewOthers = [
+          yield* updateWhen("north-1", "signal"),
+          yield* updateWhen("asked-1", "answer"),
+        ];
+        yield* park(10, 300);
+        const manyOthers = [
+          yield* updateWhen("north-2", "signal"),
+          yield* updateWhen("asked-2", "answer"),
+        ];
+        for (const [index, few] of fewOthers.entries()) {
+          const many = manyOthers[index] ?? 0;
+          assert.isBelow(many, few * 2, `${few} bytes beside 10 runs, ${many} beside 300`);
+        }
+      }).pipe(Effect.scoped),
+    );
+  }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+);

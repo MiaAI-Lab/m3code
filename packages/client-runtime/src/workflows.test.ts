@@ -1,8 +1,9 @@
-import type {
-  WorkflowQuestion,
-  WorkflowRun,
-  WorkflowRunReference,
-  WorkflowStep,
+import {
+  applyWorkflowRunsUpdate,
+  type WorkflowQuestion,
+  type WorkflowRun,
+  type WorkflowRunReference,
+  type WorkflowStep,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -352,6 +353,30 @@ describe("the list of runs", () => {
   });
 });
 
+describe("applyWorkflowRunsUpdate", () => {
+  it("keeps the list a fresh snapshot would show, newest run and oldest question first", () => {
+    const first = applyWorkflowRunsUpdate(undefined, {
+      workflows: [],
+      runs: [run("c", { startedAt: at(3) }), run("b", { startedAt: at(2) }), run("a")],
+      questions: [question("b"), question("c")],
+    });
+    const later = { ...question("d"), askedAt: at(2) };
+    const next = applyWorkflowRunsUpdate(first, {
+      _tag: "changed",
+      runs: [run("b", { startedAt: at(2), status: "completed" }), run("d", { startedAt: at(4) })],
+      removed: ["a"],
+      questions: [later, question("c", { title: "Ship now?" })],
+      closed: [{ runId: "b", name: "approve" }],
+    });
+    expect(next.runs.map((entry) => [entry.runId, entry.status])).toEqual([
+      ["d", "running"],
+      ["c", "running"],
+      ["b", "completed"],
+    ]);
+    expect(next.questions).toEqual([question("c", { title: "Ship now?" }), later]);
+  });
+});
+
 describe("workflowRunRefreshKey", () => {
   it("reads an ended run again only when it changes, and one under way on any change", () => {
     const snapshot = (runs: ReadonlyArray<WorkflowRun>) => ({ workflows: [], runs, questions: [] });
@@ -610,6 +635,8 @@ describe("workflowStepTime", () => {
     expect(workflowStepTime(9)).toBe("0.1s");
     expect(workflowStepTime(342)).toBe("0.3s");
     expect(workflowStepTime(9_700)).toBe("9.7s");
+    expect(workflowStepTime(9_949)).toBe("9.9s");
+    expect(workflowStepTime(9_950)).toBe("10s");
     expect(workflowStepTime(4_000)).toBe("4s");
     expect(workflowStepTime(12_400)).toBe("12s");
     expect(workflowStepTime(59_499)).toBe("59s");
@@ -624,6 +651,111 @@ describe("workflowOneLine", () => {
     );
     expect(workflowOneLine("- See [the issue](https://x.test/2) first")).toBe(
       "See the issue first",
+    );
+    expect(workflowOneLine("See [the issue](https://example.com/file(test)). Fixed.")).toBe(
+      "See the issue.",
+    );
+    expect(
+      workflowOneLine(
+        'Check [docs](<https://example.com/a(b)>) and [fn](https://example.com/foo(bar(1)) "title"). Next.',
+      ),
+    ).toBe("Check docs and fn.");
+    expect(workflowOneLine("_italic_ __bold__ *italic* **bold** (_nested_) **yes**_now_.")).toBe(
+      "italic bold italic bold (nested) yesnow.",
+    );
+    expect(workflowOneLine("Fixed **`foo_bar`** and _see `x`_ now.")).toBe(
+      "Fixed foo_bar and see x now.",
+    );
+    expect(workflowOneLine("#4512 is merged.\nTests pass.")).toBe("#4512 is merged.");
+    expect(workflowOneLine("> ## Summary\n\nAll good.")).toBe("All good.");
+    expect(workflowOneLine("####### Seven hashes.\nok.")).toBe("####### Seven hashes.");
+  });
+
+  it("keeps glob asterisks literal and still strips emphasis", () => {
+    for (const [text, line] of [
+      [
+        "Updated src/**/*.ts and src/*/test/*.ts files.",
+        "Updated src/**/*.ts and src/*/test/*.ts files.",
+      ],
+      ["Lint **/*.ts and **/*.tsx now.", "Lint **/*.ts and **/*.tsx now."],
+      ["Match *.ts,*.tsx and *this*.", "Match *.ts,*.tsx and this."],
+      ["Updated *.ts and *important* files.", "Updated *.ts and important files."],
+      ["Renamed a*.ts and src\\*.{ts,tsx} here.", "Renamed a*.ts and src\\*.{ts,tsx} here."],
+      ["*Moved src/*.ts files* today.", "Moved src/*.ts files today."],
+      ["The build is un*break*able and foo*bar* too.", "The build is unbreakable and foobar too."],
+      ["Passed **12**/12 tests in **README**.md.", "Passed 12/12 tests in README.md."],
+      ["***important*** and **.env** changed.", "important and .env changed."],
+      ["已修复**登录问题**。", "已修复登录问题。"],
+      ["Passed **3** of **4** and *a* *b* here.", "Passed 3 of 4 and a b here."],
+    ]) {
+      expect(workflowOneLine(text!)).toBe(line);
+    }
+  });
+
+  it("keeps underscores inside identifiers, paths and code", () => {
+    expect(workflowOneLine("Set MY_API_KEY in src/__tests__/my_module.test.ts and a__b__c.")).toBe(
+      "Set MY_API_KEY in src/__tests__/my_module.test.ts and a__b__c.",
+    );
+    expect(workflowOneLine("Run `__init__`, ``*glob*`` and `[api](url)` now.")).toBe(
+      "Run __init__, *glob* and [api](url) now.",
+    );
+  });
+
+  it.each([
+    ["See [A [B [C]]](one) and [D [E]](two). Next.", "See A [B [C]] and D [E]."],
+    ["See [A [`x]`]](one).", "See A [x]]."],
+    [String.raw`See [Review \[draft\] \\ notes](one).`, String.raw`See Review [draft] \ notes.`],
+    ["See [Review ![draft](draft.png) notes](one).", "See Review draft notes."],
+    [String.raw`See [Review \![draft]](one).`, "See Review ![draft]."],
+    ["See ![Review [draft](one)](badge).", "See Review draft."],
+    ["See [before ![foo [bar](one)](badge) after](outer).", "See [before foo bar after](outer)."],
+  ])("keeps balanced brackets in the label of %s", (input, expected) => {
+    expect(workflowOneLine(input)).toBe(expected);
+  });
+
+  it("skips fenced code blocks to read the prose sentence after them", () => {
+    expect(workflowOneLine('```json\n{"ok": true}\n```\nAll good. Next.')).toBe("All good.");
+    expect(workflowOneLine("~~~\nconst x = 1;\n~~~\nDone.")).toBe("Done.");
+    expect(workflowOneLine("> ```sh\n> printf sample\n> ```\n\nBuild passed.")).toBe(
+      "Build passed.",
+    );
+    expect(
+      workflowOneLine("> > ~~~sh\n> > > ~~~\n> > printf sample\n> > ~~~\n\nBuild passed."),
+    ).toBe("Build passed.");
+    expect(workflowOneLine("> ```sh\n> printf sample\n\nBuild passed.")).toBe("Build passed.");
+    expect(workflowOneLine("> ```sh\n> printf sample\n> ```\n>\n>     code\n> Build passed.")).toBe(
+      "Build passed.",
+    );
+    expect(workflowOneLine("> ```sh\n> printf sample\n> ```\n>Build passed.")).toBe(
+      "Build passed.",
+    );
+    expect(workflowOneLine("> #123 is fixed.\nTests pass.")).toBe("#123 is fixed.");
+    expect(workflowOneLine("> |x| is the absolute value of x.\nFallback.")).toBe(
+      "|x| is the absolute value of x.",
+    );
+    expect(workflowOneLine("````md\n```ts\nconst x = 1;\n```\n````\nDone.")).toBe("Done.");
+    expect(workflowOneLine("```ts\nconst a = 1;\nStill inside an unclosed fence.")).toBe("");
+    expect(workflowOneLine("```foo``` is an inline code span. Next.")).toBe(
+      "foo is an inline code span.",
+    );
+    expect(workflowOneLine("## Report\n\n    ```\n\nDeployment succeeded.")).toBe(
+      "Deployment succeeded.",
+    );
+    expect(workflowOneLine("````\ncode\n    ````\nmore\n````\nDeployment succeeded.")).toBe(
+      "Deployment succeeded.",
+    );
+    expect(workflowOneLine("   ```ts\r\ncode\r\n   ``` \t\r\n   Deployment succeeded.")).toBe(
+      "Deployment succeeded.",
+    );
+    expect(workflowOneLine("## Summary\n\n    - Nested bullet item.")).toBe("Nested bullet item.");
+  });
+
+  it.each(["\n", "\r\n", "\r"])("skips a heading before prose with %j line endings", (eol) => {
+    expect(workflowOneLine(`## Report${eol}${eol}Deployment succeeded.`)).toBe(
+      "Deployment succeeded.",
+    );
+    expect(workflowOneLine(`\`\`\`ts${eol}code${eol}\`\`\`${eol}Build passed.`)).toBe(
+      "Build passed.",
     );
   });
 });
