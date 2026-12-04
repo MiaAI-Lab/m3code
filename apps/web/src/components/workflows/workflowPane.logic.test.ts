@@ -17,12 +17,25 @@ describe("the pane beside a run", () => {
   it("reads back from the address only what it can, once", () => {
     expect(
       readWorkflowPane(
-        [issue, { kind: "issue" }, issue, transcript, { thread: "t1", env: 3 }, "x"],
+        [
+          issue,
+          { kind: "issue" },
+          issue,
+          transcript,
+          { thread: "t1", env: 3 },
+          { thread: " " },
+          { thread: "t2", env: " " },
+          "x",
+        ],
         "0",
       ),
     ).toEqual({ pane: [issue, transcript, { thread: "t1" }], tab: 0 });
     // The last tab shows unless the address says another; one it cannot have shows the last.
-    expect(readWorkflowPane([issue, pullRequest], 7)).toEqual({ pane: [issue, pullRequest] });
+    for (const rawTab of [7, "", " ", null, false]) {
+      const state = readWorkflowPane([issue, pullRequest], rawTab);
+      expect(state).toEqual({ pane: [issue, pullRequest] });
+      expect(activeWorkflowPaneTab(state)).toEqual(pullRequest);
+    }
     expect(readWorkflowPane("nope", 0)).toEqual({});
   });
 

@@ -23,7 +23,7 @@ allowBuilds:
   node-pty: true
   # Ships N-API prebuilds; its install script only rebuilds from source.
   objc-js: false
-  "react-native-enriched-markdown@file:apps/mobile/deps/react-native-enriched-markdown-1.2.0-t3.18-16db4c75.tgz": true
+  "react-native-enriched-markdown@file:apps/mobile/deps/react-native-enriched-markdown-1.2.0-t3.19-a01cbf49.tgz": true
   sharp: true
   utf-8-validate: false
   workerd: false
@@ -51,6 +51,7 @@ catalog:
   "@noble/hashes": 1.8.0
   "@pierre/diffs": 1.7.0-beta.4
   "@pierre/highlights": 0.5.0
+  "@pierre/trees": 1.0.0
   "@tailwindcss/node": 4.3.3
   "@tailwindcss/oxide": 4.3.3
   "@tailwindcss/vite": 4.3.3
@@ -86,6 +87,8 @@ catalog:
   rehype-raw: 7.0.0
   rehype-sanitize: 6.0.0
   remark-breaks: 4.0.0
+  remark-cjk-friendly: 2.3.4
+  remark-cjk-friendly-gfm-strikethrough: 2.3.3
   remark-gfm: 4.0.1
   remark-parse: 11.0.0
   remark-rehype: 11.1.2
@@ -115,7 +118,8 @@ overrides:
   dbus-next: 0.10.2
   node-pty: 1.2.0-beta.15
   react-native-gesture-handler: 3.5.0
-  react-native-reanimated: 4.7.1
+  react-native-reanimated: 4.8.0
+  react-native-worklets: 0.14.0
   react-native-keyboard-controller: 1.23.0
   # 6.1.1 cannot build Android: it downloads PDFium from a release asset that was never published.
   react-native-pdf-jsi: 6.1.0
@@ -157,8 +161,6 @@ overrides:
   expo-constants: 58.0.15
   "expo-sharing>@expo/config-plugins": 58.0.12
   "expo-sharing>@expo/config-types": 58.0.3
-  # @pierre/trees pins @pierre/theming 1.0.0, whose peer range predates @pierre/theme 2.
-  "@pierre/trees>@pierre/theming": 1.0.2
   # Resolve below remark-math so Vite, Metro and Node use the same tokenizer.
   "remark-math>micromark-extension-math": npm:micromark-extension-llm-math@3.1.0
   micromark-extension-gfm-table: 2.1.1
@@ -205,6 +207,10 @@ packageExtensions:
   "@effect/vitest@*":
     dependencies:
       vite-plus: "catalog:"
+  # Our patch makes react-native-image-viewing's Android item import expo-image.
+  "react-native-image-viewing@*":
+    peerDependencies:
+      expo-image: "*"
 
 patchedDependencies:
   react-native-image-viewing@0.2.2: patches/react-native-image-viewing@0.2.2.patch
@@ -236,7 +242,10 @@ patchedDependencies:
   react-native-gesture-handler@3.5.0: patches/react-native-gesture-handler@3.5.0.patch
   # Screens v5 stack, split and tab screens leave at once, like legacy screens. Exiting animations
   # inside one otherwise hold its removal for a later mount, after its stack has moved on.
-  react-native-reanimated@4.7.1: patches/react-native-reanimated@4.7.1.patch
+  react-native-reanimated@4.8.0: patches/react-native-reanimated@4.8.0.patch
+  # iOS: the frame queue's display link stays running through a few idle frames, so mappers fed by
+  # scroll events no longer toggle it every vsync and halve ProMotion scrolling to 30 Hz.
+  react-native-worklets@0.14.0: patches/react-native-worklets@0.14.0.patch
   react-native-keyboard-controller@1.23.0: patches/react-native-keyboard-controller@1.23.0.patch
   # Android: a nested WebView hands a vertical drag to its scrolling parent at the page's edge.
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch

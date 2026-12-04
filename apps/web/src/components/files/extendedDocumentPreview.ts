@@ -1,166 +1,28 @@
 import { pipe } from "effect/Function";
-import {
-  IMAGE_DIMENSIONS_HEADER_BYTES,
-  readImageDimensions,
-} from "@t3tools/shared/imageDimensions";
-import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { decodeHTMLAttribute, decodeHTMLStrict as decodeEntities } from "entities";
+import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
+import { notebookOutputGroups, notebookStreamText } from "@t3tools/shared/notebookOutput";
+import { decodeHTMLAttribute } from "entities";
 import type JSZip from "jszip";
-import {
-  terminalOutputCollapseRedraws,
-  terminalOutputPlainText,
-} from "@t3tools/shared/terminalOutput";
+import { terminalOutputPlainText } from "@t3tools/shared/terminalOutput";
 
 import { type OfficeWorkerResult, type NotebookCell } from "./officePreviewProtocol";
 import { PreviewError } from "./previewFailure";
+import {
+  archivePath,
+  escape,
+  find,
+  imageFits,
+  parseXml,
+  repeat,
+  text,
+  type XmlNode,
+} from "./documentPreviewXml";
 
 const TABLE_PREVIEW_MAX_ROWS = 500;
 const TABLE_PREVIEW_MAX_COLUMNS = 50;
+// Window-title (OSC) controls; terminalOutputPlainText strips only CSI.
+const NOTEBOOK_OSC_PATTERN = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/gu;
 
-// `text` and `attrs` hold decoded values: escaped text is decoded once, CDATA stays literal.
-type XmlNode = { name: string; attrs: Record<string, string>; children: XmlNode[]; text: string };
-type OrderedXml = { [key: string]: OrderedXml[] | Record<string, string> | string };
-const escape = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
-const namespacePrefixes: Record<string, string> = {
-  "urn:oasis:names:tc:opendocument:xmlns:office:1.0": "office",
-  "urn:oasis:names:tc:opendocument:xmlns:table:1.0": "table",
-  "urn:oasis:names:tc:opendocument:xmlns:text:1.0": "text",
-  "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0": "draw",
-  "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0": "svg",
-  "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0": "presentation",
-  "http://www.w3.org/1999/xlink": "xlink",
-  "http://www.w3.org/1999/xhtml": "",
-  "http://www.idpf.org/2007/opf": "",
-  "urn:oasis:names:tc:opendocument:xmlns:container": "",
-};
-function parseXml(source: string): XmlNode {
-  // EPUB XHTML commonly declares an external DTD: discard it without resolving it. Any other
-  // declaration is rejected; CDATA, comments and processing instructions pass through untouched.
-  let declares = false;
-  source = source.replaceAll(
-    /<\?[\s\S]*?(?:\?>|$)|<!\[CDATA\[[\s\S]*?(?:]]>|$)|<!--[\s\S]*?(?:-->|$)|(<!DOCTYPE\s+[^<>[\]]*>)|(<!\s*(?:DOCTYPE|ENTITY))/gi,
-    (markup, externalDoctype?: string, declaration?: string) => {
-      if (declaration) declares = true;
-      return externalDoctype ? " " : markup;
-    },
-  );
-  if (source.length > 8 * 1024 * 1024 || declares || XMLValidator.validate(source) !== true)
-    throw new PreviewError({ code: "xml-invalid" });
-  const parser = new XMLParser({
-    preserveOrder: true,
-    ignoreAttributes: false,
-    attributeNamePrefix: "",
-    processEntities: false,
-    trimValues: false,
-    parseTagValue: false,
-    cdataPropName: "#cdata",
-  });
-  const ordered = parser.parse(source) as OrderedXml[];
-  let count = 0;
-  function convert(
-    items: OrderedXml[],
-    depth: number,
-    inherited: Record<string, string>,
-  ): XmlNode[] {
-    if (depth > 100) throw new PreviewError({ code: "xml-too-deep" });
-    return items.map((item) => {
-      if (++count > 100_000) throw new PreviewError({ code: "xml-too-much-content" });
-      const name = Object.keys(item).find((key) => key !== ":@") ?? "#text";
-      const value = item[name];
-      if (name === "#cdata") {
-        const literal = Array.isArray(value)
-          ? value.map((part) => part["#text"] ?? "").join("")
-          : "";
-        return { name: "#text", attrs: {}, children: [], text: literal };
-      }
-      const attrs = Object.fromEntries(
-        Object.entries((item[":@"] ?? {}) as Record<string, string>).map(([key, value]) => {
-          // fast-xml-parser accepts raw '<' in element attributes, which can mask declarations
-          // above. Processing instructions end at their first '?>', so their data may hold '<'.
-          if (!name.startsWith("?") && value.includes("<"))
-            throw new PreviewError({ code: "xml-invalid" });
-          return [key, decodeEntities(value)];
-        }),
-      );
-      const namespaces = Object.create(inherited) as Record<string, string>;
-      for (const [key, value] of Object.entries(attrs)) {
-        if (key === "xmlns") namespaces[""] = value;
-        else if (key.startsWith("xmlns:")) namespaces[key.slice(6)] = value;
-      }
-      const expanded = (name: string, attribute = false) => {
-        if (name.startsWith("#")) return name;
-        const colon = name.indexOf(":");
-        if (colon < 0 && attribute) return name;
-        const uri = namespaces[colon < 0 ? "" : name.slice(0, colon)];
-        if (!uri) return name;
-        const prefix = Object.hasOwn(namespacePrefixes, uri) ? namespacePrefixes[uri] : undefined;
-        const local = name.slice(colon + 1);
-        return prefix === undefined
-          ? "{" + uri + "}" + local
-          : prefix
-            ? prefix + ":" + local
-            : local;
-      };
-      return {
-        name: expanded(name),
-        attrs: Object.fromEntries(
-          Object.entries(attrs).map(([key, value]) => [expanded(key, true), value]),
-        ),
-        children: Array.isArray(value) ? convert(value, depth + 1, namespaces) : [],
-        text: typeof value === "string" ? decodeEntities(value) : "",
-      };
-    });
-  }
-  return {
-    name: "root",
-    attrs: {},
-    children: convert(ordered, 0, Object.create(null) as Record<string, string>),
-    text: "",
-  };
-}
-function find(node: XmlNode, name: string, skip?: string): XmlNode[] {
-  return node.children.flatMap((child) =>
-    child.name === skip
-      ? []
-      : child.name === name || (!name.includes(":") && child.name.endsWith(`:${name}`))
-        ? [child]
-        : find(child, name, skip),
-  );
-}
-function text(node: XmlNode): string {
-  if (node.name === "office:annotation") return "";
-  if (node.name === "text:s") return " ".repeat(repeat(node.attrs["text:c"], 100));
-  if (node.name === "text:tab") return "\t";
-  if (node.name === "text:line-break") return "\n";
-  return node.name === "#text" ? node.text : node.children.map(text).join("");
-}
-function archivePath(base: string, href: string): string | null {
-  if (/^(?:[a-z][a-z\d+.-]*:|\/|\\)/i.test(href)) return null;
-  const parts = base.split("/").slice(0, -1);
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(href.split(/[?#]/, 1)[0] ?? "");
-  } catch {
-    return null;
-  }
-  for (const part of decoded.split("/")) {
-    if (part === "..") {
-      if (!parts.length) return null;
-      parts.pop();
-    } else if (part && part !== ".") parts.push(part);
-  }
-  return parts.join("/");
-}
-function imageFits(bytes: Uint8Array) {
-  const size = readImageDimensions(bytes.subarray(0, IMAGE_DIMENSIONS_HEADER_BYTES));
-  return size !== null && size.width <= 16_777_216 / size.height;
-}
 function base64ImageFits(base64: string) {
   return (
     /^[a-z\d+/]*={0,2}$/i.test(base64) &&
@@ -177,9 +39,9 @@ function base64ImageFits(base64: string) {
 function htmlImagesFit(html: string) {
   // HTML attribute entities can obscure a data URL until the client parses it.
   for (const match of decodeHTMLAttribute(html).matchAll(
-    /data:image\/(?:png|jpeg|gif|webp);base64,([a-z\d+/]*={0,2})/gi,
+    /(?<=[\t\n\f\r "'/])src[\t\n\f\r ]*=[\t\n\f\r ]*(["'])[\t\n\f\r ]*data:image\/(?:png|jpeg|gif|webp);base64,([a-z\d+/\t\n\f\r ]*(?:=[\t\n\f\r ]*){0,2})\1|data:image\/(?:png|jpeg|gif|webp);base64,([a-z\d+/]*={0,2})/gi,
   ))
-    if (!base64ImageFits(match[1]!)) return false;
+    if (!base64ImageFits(match[2]?.replaceAll(/[\t\n\f\r ]/g, "") ?? match[3]!)) return false;
   return true;
 }
 async function imageData(archive: JSZip, path: string | null): Promise<string> {
@@ -202,73 +64,6 @@ function reserveMarkup(size: number) {
 function boundedMarkup(value: string): string {
   reserveMarkup(value.length);
   return value;
-}
-const HTML_TAGS = new Set([
-  "p",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "div",
-  "span",
-  "strong",
-  "b",
-  "em",
-  "i",
-  "u",
-  "s",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "pre",
-  "code",
-  "table",
-  "thead",
-  "tbody",
-  "tr",
-  "th",
-  "td",
-  "caption",
-  "figure",
-  "figcaption",
-  "br",
-  "hr",
-  "sub",
-  "sup",
-  "dl",
-  "dt",
-  "dd",
-]);
-async function epubHtml(node: XmlNode, archive: JSZip, base: string): Promise<string> {
-  if (node.name === "#text") return pipe(text(node), escape, boundedMarkup);
-  const tag =
-    node.name
-      .replace(/^\{[^}]*\}/, "")
-      .split(":")
-      .at(-1) ?? "";
-  if (["head", "script", "style", "iframe", "object", "embed", "svg", "math", "form"].includes(tag))
-    return "";
-  if (tag === "br" || tag === "hr") return boundedMarkup(`<${tag}>`);
-  if (tag === "img") {
-    const src = await imageData(archive, archivePath(base, node.attrs.src ?? ""));
-    return src ? `<img src="${src}" alt="${boundedMarkup(escape(node.attrs.alt ?? ""))}">` : "";
-  }
-  let children = "";
-  for (const child of node.children) children += await epubHtml(child, archive, base);
-  if (!HTML_TAGS.has(tag)) return children;
-  const spans =
-    tag === "td" || tag === "th"
-      ? ["colspan", "rowspan"]
-          .map((name) =>
-            /^\d{1,4}$/.test(node.attrs[name] ?? "") ? ` ${name}="${node.attrs[name]}"` : "",
-          )
-          .join("")
-      : "";
-  reserveMarkup(tag.length * 2 + spans.length + 5);
-  return `<${tag}${spans}>${children}</${tag}>`;
 }
 async function odfHtml(
   node: XmlNode,
@@ -307,7 +102,8 @@ async function odfHtml(
       "text:alphabetical-index-source",
       "text:bibliography-source",
       "table:covered-table-cell",
-    ].includes(node.name)
+    ].includes(node.name) ||
+    (node.name === "text:section" && node.attrs["text:display"]?.trim() === "none")
   )
     return "";
   const childImageAlt =
@@ -335,7 +131,9 @@ async function odfHtml(
     "table:table-row": "tr",
     "table:table-cell": "td",
   };
-  const tag = tags[node.name];
+  const level = node.name === "text:h" ? Number(node.attrs["text:outline-level"]) : NaN;
+  const tag =
+    Number.isSafeInteger(level) && level >= 1 ? `h${Math.min(level, 6)}` : tags[node.name];
   if (!tag) return children;
   const count =
     tag === "tr"
@@ -358,11 +156,24 @@ async function odfHtml(
   reserveMarkup(count * markup.length - children.length);
   return markup.repeat(count);
 }
-function repeat(value: string | undefined, max: number) {
-  const count = Number(value ?? 1);
-  if (!Number.isSafeInteger(count) || count < 1)
-    throw new PreviewError({ code: "repeated-content-invalid" });
-  return Math.min(count, max);
+// A drawing can contain paragraphs of its own, even when anchored inside cell text.
+function withoutOdsDrawings(node: XmlNode): XmlNode | undefined {
+  if (node.name.startsWith("draw:")) return undefined;
+  let children: XmlNode[] | undefined;
+  for (const [index, child] of node.children.entries()) {
+    const content = withoutOdsDrawings(child);
+    if (content !== child) children ??= node.children.slice(0, index);
+    if (content) children?.push(content);
+  }
+  return children ? { ...node, children } : node;
+}
+function odsCellText(cell: XmlNode): string {
+  const paragraphs = cell.children
+    .filter((child) => child.name !== "office:annotation")
+    .map(withoutOdsDrawings)
+    .flatMap((child) => (!child ? [] : child.name === "text:p" ? [child] : find(child, "text:p")))
+    .map(text);
+  return paragraphs.some(Boolean) ? paragraphs.join("\n") : "";
 }
 export async function openDocument(
   archive: JSZip,
@@ -387,10 +198,14 @@ export async function openDocument(
           for (const cell of row.children.filter((child) =>
             ["table:table-cell", "table:covered-table-cell"].includes(child.name),
           )) {
+            const display = odsCellText(cell);
             const value =
-              cell.name === "table:covered-table-cell"
+              cell.name === "table:covered-table-cell" ||
+              // An empty display paragraph is how Calc stores a value its number format hides.
+              (!display &&
+                cell.children.some((child) => child.name === "text:p" && !child.children.length))
                 ? ""
-                : find(cell, "text:p", "office:annotation").map(text).join("\n") ||
+                : display ||
                   cell.attrs["office:value"] ||
                   cell.attrs["office:date-value"] ||
                   cell.attrs["office:time-value"] ||
@@ -430,7 +245,7 @@ export async function openDocument(
           name: table.attrs["table:name"] || undefined,
           rows,
           rowCount: rows.length,
-          columns: rows.reduce((columns, row) => Math.max(columns, row.length), 1),
+          columns: rows.length && rows.reduce((columns, row) => Math.max(columns, row.length), 1),
           truncated,
         };
       }),
@@ -446,35 +261,6 @@ export async function openDocument(
     });
   }
   return { type: "document", navigation: kind === "odp" ? "slide" : "page", pages: rendered };
-}
-export async function openEpub(archive: JSZip): Promise<OfficeWorkerResult> {
-  markupBytes = 0;
-  const container = parseXml((await archive.file("META-INF/container.xml")?.async("string")) ?? "");
-  const fullPath = find(container, "rootfile")[0]?.attrs["full-path"] ?? "";
-  const rootfile = [archivePath("", fullPath), fullPath].find((path) => path && archive.file(path));
-  if (!rootfile) throw new PreviewError({ code: "epub-no-package" });
-  const packageRoot = parseXml(await archive.file(rootfile)!.async("string"));
-  const manifest = new Map(find(packageRoot, "item").map((item) => [item.attrs.id, item]));
-  const spine = find(packageRoot, "itemref");
-  if (!spine.length || spine.length > 500) throw new PreviewError({ code: "epub-chapter-count" });
-  const pages = [];
-  for (const itemref of spine) {
-    const item = manifest.get(itemref.attrs.idref);
-    if (!item || item.attrs["media-type"] !== "application/xhtml+xml") continue;
-    const path = archivePath(rootfile, item.attrs.href ?? "");
-    const entry = path ? archive.file(path) : null;
-    if (!entry || !path) continue;
-    const chapter = parseXml(await entry.async("string"));
-    pages.push({
-      title:
-        text(find(chapter, "title")[0] ?? find(chapter, "h1")[0] ?? chapter)
-          .trim()
-          .slice(0, 120) || undefined,
-      html: await epubHtml(chapter, archive, path),
-    });
-  }
-  if (!pages.length) throw new PreviewError({ code: "epub-no-chapters" });
-  return { type: "document", navigation: "chapter", pages };
 }
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -506,43 +292,68 @@ export function openNotebook(bytes: ArrayBuffer): OfficeWorkerResult {
   const notebook = record(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
   if (notebook.nbformat !== 4 || !Array.isArray(notebook.cells) || notebook.cells.length > 500)
     throw new PreviewError({ code: "notebook-unsupported" });
-  const language = String(record(record(notebook.metadata).language_info).name ?? "text")
-    .replaceAll(/[^a-z\d+#-]/gi, "")
-    .slice(0, 40);
+  const metadata = record(notebook.metadata);
+  const kernelspec = record(metadata.kernelspec);
+  const explicitLanguage = [record(metadata.language_info).name, kernelspec.language].find(
+    (value): value is string => typeof value === "string" && value !== "",
+  );
+  const language =
+    (
+      explicitLanguage ??
+      (typeof kernelspec.name === "string" && kernelspec.name.toLowerCase() === "python3"
+        ? "python"
+        : "")
+    )
+      .replaceAll(/[^a-z\d+#-]/gi, "")
+      .slice(0, 40) || "text";
   const cells: NotebookCell[] = notebook.cells.map((value) => {
     const cell = record(value);
-    const outputs = Array.isArray(cell.outputs) ? cell.outputs : [];
-    if (outputs.length > 100) throw new PreviewError({ code: "notebook-too-many-outputs" });
+    // Count outputs as shown: consecutive stream records of one name join into one block.
+    const groups = Array.from(
+      notebookOutputGroups(Array.isArray(cell.outputs) ? cell.outputs : [], notebookText),
+    );
+    if (groups.length > 100) throw new PreviewError({ code: "notebook-too-many-outputs" });
     return {
       kind: cell.cell_type === "markdown" ? "markdown" : cell.cell_type === "code" ? "code" : "raw",
       source: notebookText(cell.source),
-      outputs: outputs
-        .map((value) => {
-          const output = record(value);
-          const data = record(output.data);
-          for (const mime of ["image/png", "image/jpeg", "image/gif", "image/webp"]) {
-            if (data[mime]) {
-              const base64 = notebookText(data[mime], 4 * 1024 * 1024).replaceAll(/\s/g, "");
-              if (base64ImageFits(base64))
-                return { kind: "image" as const, text: `data:${mime};base64,${base64}` };
-            }
+      outputs: Array.from(groups, (group) => {
+        if (group.kind === "stream") {
+          return {
+            kind: "text" as const,
+            text: notebookStreamText(group.text),
+          };
+        }
+        const output = record(group.output);
+        const data = record(output.data);
+        for (const mime of ["image/png", "image/jpeg", "image/gif", "image/webp"]) {
+          if (data[mime]) {
+            const base64 = notebookText(data[mime], 4 * 1024 * 1024).replaceAll(/\s/g, "");
+            if (base64ImageFits(base64))
+              return { kind: "image" as const, text: `data:${mime};base64,${base64}` };
           }
-          const html = notebookText(data["text/html"]);
-          if (html.trim() && htmlImagesFit(html)) return { kind: "html" as const, text: html };
-          const plain = terminalOutputPlainText(
-            notebookText(output.text ?? data["text/plain"] ?? tracebackLines(output.traceback)),
-          );
-          const text =
-            output.output_type === "stream" ? terminalOutputCollapseRedraws(plain) : plain;
-          if (text.trim() || output.output_type !== "error") return { kind: "text" as const, text };
-          const summary = [output.ename, output.evalue]
-            .filter((part) => typeof part === "string")
-            .map((part) => terminalOutputPlainText(notebookText(part)))
-            .filter((part) => part.trim().length > 0)
-            .join(": ");
-          return { kind: "text" as const, text: summary };
-        })
-        .filter((output) => output.text.trim().length > 0),
+        }
+        const html = notebookText(data["text/html"]);
+        if (html.trim() && htmlImagesFit(html)) return { kind: "html" as const, text: html };
+        // Jupyter writes an empty or control-only text/plain beside the Markdown it renders.
+        const plainIsBlank = !terminalOutputPlainText(notebookText(data["text/plain"]))
+          .replaceAll(NOTEBOOK_OSC_PATTERN, "")
+          .trim();
+        const raw = notebookText(
+          output.text ??
+            (plainIsBlank ? undefined : data["text/plain"]) ??
+            data["text/markdown"] ??
+            tracebackLines(output.traceback),
+        );
+        const text =
+          output.output_type === "stream" ? notebookStreamText(raw) : terminalOutputPlainText(raw);
+        if (text.trim() || output.output_type !== "error") return { kind: "text" as const, text };
+        const summary = [output.ename, output.evalue]
+          .filter((part) => typeof part === "string")
+          .map((part) => terminalOutputPlainText(notebookText(part)))
+          .filter((part) => part.trim().length > 0)
+          .join(": ");
+        return { kind: "text" as const, text: summary };
+      }).filter((output) => output.text.trim().length > 0),
     };
   });
   return { type: "notebook", language, cells };
@@ -572,6 +383,9 @@ const RTF_CHARACTERS = new Map([
   ["rtlmark", "\u200f"],
 ]);
 
+const RTF_UNDERLINE_WORD =
+  /^(?:ul|uld|uldash|uldashd|uldashdd|uldb|ulhair|ulhwave|ulldash|ulth|ulthd|ulthdash|ulthdashd|ulthdashdd|ulthldash|ululdbwave|ulw|ulwave)$/;
+
 const rtfCodePageLabel = (codePage: number) =>
   (
     {
@@ -584,6 +398,7 @@ const rtfCodePageLabel = (codePage: number) =>
       950: "big5",
       874: "windows-874",
       10000: "macintosh",
+      54936: "gb18030",
     } as Record<number, string>
   )[codePage] ?? `windows-${codePage}`;
 
@@ -602,6 +417,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     bold: false,
     italic: false,
     underline: false,
+    strike: false,
+    script: null as "sup" | "sub" | null,
     uc: 1,
     font: 0,
     fontTable: false,
@@ -618,7 +435,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
   let completedLength = 0;
   const finishPage = () => {
     if (pages.length >= 500) throw new PreviewError({ code: "rtf-too-many-pages" });
-    pages.push({ title: undefined, html: `<p>${html}</p>` });
+    pages.push({ title: undefined, html: `<p data-rtf-whitespace>${html}</p>` });
     completedLength += html.length;
     html = "";
   };
@@ -643,6 +460,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
     if (state.bold) span = `<strong>${span}</strong>`;
     if (state.italic) span = `<em>${span}</em>`;
     if (state.underline) span = `<u>${span}</u>`;
+    if (state.strike) span = `<s>${span}</s>`;
+    if (state.script) span = `<${state.script}>${span}</${state.script}>`;
     html += span;
     run = "";
   };
@@ -786,8 +605,12 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         }
       } else if (word === "b") state.bold = arg !== 0;
       else if (word === "i") state.italic = arg !== 0;
-      else if (word === "ul") state.underline = arg !== 0;
+      else if (RTF_UNDERLINE_WORD.test(word!)) state.underline = arg !== 0;
       else if (word === "ulnone") state.underline = false;
+      else if (word === "strike" || word === "striked") state.strike = arg !== 0;
+      else if (word === "super") state.script = "sup";
+      else if (word === "sub") state.script = "sub";
+      else if (word === "nosupersub") state.script = null;
       else if (word === "deleted") state.deleted = arg !== 0;
       else if (word === "v") state.hiddenText = arg !== 0;
       else if (word === "plain")
@@ -798,6 +621,8 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
           bold: false,
           italic: false,
           underline: false,
+          strike: false,
+          script: null,
           font: defaultFont,
         };
       else if (word === "uc") state.uc = Math.max(0, Math.min(10, arg));
@@ -811,7 +636,7 @@ export function openRtf(bytes: ArrayBuffer): OfficeWorkerResult {
         }
         fallback = state.uc;
       } else if (!hidden() && word === "page") finishPage();
-      else if (word === "cell") emit("\t", state.skip);
+      else if (word === "cell" || word === "nestcell") emit("\t", state.skip);
       else if (
         (!state.skip && word === "row") ||
         (!hidden() && (word === "par" || word === "line"))
