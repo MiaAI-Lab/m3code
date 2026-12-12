@@ -106,6 +106,7 @@ import * as DeviceHubProxy from "./device/DeviceHubProxy.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
 import * as PreviewTunnel from "./preview/PreviewTunnel.ts";
+import * as M3PluginHost from "./m3PluginRoute.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
 import * as PreviewAgentActivity from "./preview/PreviewAgentActivity.ts";
 import * as DesktopBrowserChannel from "./preview/DesktopBrowserChannel.ts";
@@ -138,6 +139,7 @@ import * as InferenceGateway from "./inference/InferenceGateway.ts";
 import * as InferenceRouting from "./inference/InferenceRouting.ts";
 import * as InferenceGatewayAccess from "./inference/InferenceGatewayAccess.ts";
 import * as InferenceDiscovery from "./inference/InferenceDiscovery.ts";
+import * as LocalEngineManager from "./inference/LocalEngineManager.ts";
 import * as InferenceImageChecks from "./inference/InferenceImageChecks.ts";
 import * as InferenceImageVerdicts from "./inference/InferenceImageVerdicts.ts";
 import * as InferenceStops from "./inference/InferenceStops.ts";
@@ -847,7 +849,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     ),
     // Below provider hydration: Pi instances reach a linked server through the gateway from here.
     Layer.provideMerge(
-      InferenceGatewayAccess.layer.pipe(
+      Layer.mergeAll(InferenceGatewayAccess.layer, LocalEngineManager.layer).pipe(
         Layer.provideMerge(InferenceServerRegistry.layer),
         Layer.provideMerge(InferenceImageVerdicts.layer),
       ),
@@ -966,6 +968,7 @@ const layerMakeRoutes = Layer.mergeAll(
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
+    M3PluginHost.routeLayer,
     ServerHttp.layerStaticAndDevRoute,
     Ws.layer,
     speechStreamRouteLayer,
