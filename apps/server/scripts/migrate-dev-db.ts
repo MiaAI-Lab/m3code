@@ -17,6 +17,7 @@ import { Command, Flag } from "effect/cli";
 
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import { rebuildMessageSearch } from "../src/orchestration-v2/messageSearchIndex.ts";
+import { resolveDefaultHomeBaseDir } from "../src/os-jank.ts";
 import { runMigrations } from "../src/persistence/Migrations.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
@@ -26,7 +27,7 @@ export class MigrateDevDbNotInWorktreeError extends Schema.TaggedError<MigrateDe
   {},
 ) {
   override get message(): string {
-    return "Not inside a linked git worktree. Pass --base-dir to target an isolated .t3 directory.";
+    return "Not inside a linked git worktree. Pass --base-dir to target an isolated .m3 (or .t3) directory.";
   }
 }
 
@@ -35,7 +36,7 @@ export class MigrateDevDbSharedHomeError extends Schema.TaggedError<MigrateDevDb
   {},
 ) {
   override get message(): string {
-    return "Refusing to rebuild the shared ~/.t3 database. Use an isolated --base-dir.";
+    return "Refusing to rebuild the shared ~/.m3 or ~/.t3 database. Use an isolated --base-dir.";
   }
 }
 
@@ -391,22 +392,28 @@ export const dropResumableFamilies = Effect.fn("dropResumableDevDbFamilies")(fun
       Effect.map((info) => Option.map(info.ino, (ino) => `${info.dev}:${ino}`)),
       Effect.orElseSucceed(() => Option.none<string>()),
     );
-  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".t3"));
-  const liveDatabase = path.join(sharedHome, "userdata", "statev2.sqlite");
-  const [target, live] = yield* Effect.all([resolve(databasePath), resolve(liveDatabase)]);
+  const sharedHomes =
+    options.sharedHome !== undefined
+      ? [path.resolve(options.sharedHome)]
+      : [path.resolve(NodeOS.homedir(), ".m3"), path.resolve(NodeOS.homedir(), ".t3")];
+  const target = yield* resolve(databasePath);
   const targetIdentity = yield* identity(target);
-  const liveIdentities = yield* Effect.forEach(
-    [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
-    identity,
-  );
-  if (
-    comparable(target) === comparable(live) ||
-    (Option.isSome(targetIdentity) &&
-      liveIdentities.some(
-        (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
-      ))
-  ) {
-    return yield* new MigrateDevDbSharedHomeError();
+  for (const sharedHome of sharedHomes) {
+    const liveDatabase = path.join(sharedHome, "userdata", "statev2.sqlite");
+    const live = yield* resolve(liveDatabase);
+    const liveIdentities = yield* Effect.forEach(
+      [liveDatabase, `${liveDatabase}-wal`, `${liveDatabase}-shm`],
+      identity,
+    );
+    if (
+      comparable(target) === comparable(live) ||
+      (Option.isSome(targetIdentity) &&
+        liveIdentities.some(
+          (candidate) => Option.isSome(candidate) && candidate.value === targetIdentity.value,
+        ))
+    ) {
+      return yield* new MigrateDevDbSharedHomeError();
+    }
   }
   // Beside the real file, where a running server keeps its runtime state.
   yield* ensureNotInUse(target);
@@ -613,7 +620,14 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const sharedHome = path.resolve(options.sharedHome ?? path.join(NodeOS.homedir(), ".t3"));
+  const sharedHome =
+    options.sharedHome !== undefined
+      ? path.resolve(options.sharedHome)
+      : path.resolve(yield* resolveDefaultHomeBaseDir(NodeOS.homedir()));
+  const protectedSharedHomes =
+    options.sharedHome !== undefined
+      ? [sharedHome]
+      : [path.resolve(NodeOS.homedir(), ".m3"), path.resolve(NodeOS.homedir(), ".t3")];
   const sourcePath = path.resolve(
     input.source ?? path.join(sharedHome, "userdata", "statev2.sqlite"),
   );
@@ -632,12 +646,14 @@ export const runMigrateDevDb = Effect.fn("runMigrateDevDb")(function* (
   if (!(yield* fs.exists(sourcePath))) {
     return yield* new MigrateDevDbSourceMissingError({ sourcePath });
   }
-  const [canonicalBaseDir, canonicalSharedHome] = yield* Effect.all([
-    fs.realPath(baseDir).pipe(Effect.orElseSucceed(() => baseDir)),
-    fs.realPath(sharedHome).pipe(Effect.orElseSucceed(() => sharedHome)),
-  ]);
-  if (canonicalBaseDir === canonicalSharedHome) {
-    return yield* new MigrateDevDbSharedHomeError();
+  const canonicalBaseDir = yield* fs.realPath(baseDir).pipe(Effect.orElseSucceed(() => baseDir));
+  for (const protectedHome of protectedSharedHomes) {
+    const canonicalSharedHome = yield* fs
+      .realPath(protectedHome)
+      .pipe(Effect.orElseSucceed(() => protectedHome));
+    if (canonicalBaseDir === canonicalSharedHome) {
+      return yield* new MigrateDevDbSharedHomeError();
+    }
   }
   // Both destination and snapshot are deleted below; reject sources resolving to either.
   const canonicalSourcePath = yield* fs
@@ -756,11 +772,15 @@ export const migrateDevDbCommand = Command.make(
     ),
     baseDir: Flag.String("base-dir").pipe(
       Flag.optional,
-      Flag.withDescription("Isolated .t3 directory. Defaults to the current worktree's .t3."),
+      Flag.withDescription(
+        "Isolated .m3 (or .t3) directory. Defaults to the current worktree's .m3 (or existing .t3).",
+      ),
     ),
     source: Flag.String("source").pipe(
       Flag.optional,
-      Flag.withDescription("Source database. Defaults to ~/.t3/userdata/statev2.sqlite."),
+      Flag.withDescription(
+        "Source database. Defaults to ~/.m3/userdata/statev2.sqlite (or ~/.t3/userdata/statev2.sqlite for legacy installs).",
+      ),
     ),
     dropResumable: Flag.String("drop-resumable").pipe(
       Flag.optional,
@@ -798,7 +818,7 @@ export const migrateDevDbCommand = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Rebuild the worktree dev database from a pruned snapshot of the real ~/.t3 data, then run migrations.",
+    "Rebuild the worktree dev database from a pruned snapshot of the real ~/.m3 (or legacy ~/.t3) data, then run migrations.",
   ),
 );
 

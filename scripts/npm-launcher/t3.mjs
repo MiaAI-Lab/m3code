@@ -14,9 +14,17 @@ const SUPPORTED = ["darwin-arm64", "linux-arm64", "linux-x64", "win32-arm64", "w
 // Well inside launchd's 20 s ExitTimeOut, which SIGKILLs only the launcher and orphans the runtime.
 const TERMINATE_GRACE_MS = 5_000;
 
+function defaultHomeDir() {
+  const m3Dir = path.join(os.homedir(), ".m3");
+  const legacyT3Dir = path.join(os.homedir(), ".t3");
+  const m3HasState =
+    fs.existsSync(path.join(m3Dir, "userdata")) || fs.existsSync(path.join(m3Dir, "dev"));
+  return !m3HasState && fs.existsSync(legacyT3Dir) ? legacyT3Dir : m3Dir;
+}
+
 function t3Home() {
-  const raw = (process.env.T3CODE_HOME || "").trim();
-  if (raw === "") return path.join(os.homedir(), ".t3");
+  const raw = (process.env.M3CODE_HOME || process.env.T3CODE_HOME || "").trim();
+  if (raw === "") return defaultHomeDir();
   if (raw === "~") return os.homedir();
   if (raw.startsWith("~/") || raw.startsWith("~\\")) return path.join(os.homedir(), raw.slice(2));
   return path.resolve(raw);
@@ -78,7 +86,9 @@ async function download(url, file) {
 async function install(dir, key) {
   const archive = `t3-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
   const base = (
-    process.env.T3CODE_RELEASE_BASE_URL || "https://github.com/pingdotgg/t3code/releases/download"
+    process.env.M3CODE_RELEASE_BASE_URL ||
+    process.env.T3CODE_RELEASE_BASE_URL ||
+    "https://github.com/pingdotgg/t3code/releases/download"
   ).replace(/\/+$/, "");
   const sums = await (await get(`${base}/v${version}/SHA256SUMS`)).text();
   const expected = /^([0-9a-f]{64})\s+\*?(.+)$/im;

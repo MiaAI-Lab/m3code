@@ -3,23 +3,29 @@
 #
 #   irm https://t3.codes/install.ps1 | iex
 #
-# Environment:
-#   T3CODE_CHANNEL           release train to follow: stable, nightly, or preview
-#                            (default: stable; preview is a maintainers' test train)
-#   T3CODE_VERSION           exact version to install (overrides T3CODE_CHANNEL)
-#   T3CODE_HOME              T3 home directory (default: ~\.t3)
-#   T3CODE_INSTALL_BIN_DIR   where t3.exe is linked (default: ~\.local\bin)
-#   T3CODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
+# Environment (M3CODE_* takes precedence over legacy T3CODE_* fallbacks):
+#   M3CODE_CHANNEL / T3CODE_CHANNEL                  release train to follow: stable, nightly, or preview
+#                                                    (default: stable; preview is a maintainers' test train)
+#   M3CODE_VERSION / T3CODE_VERSION                  exact version to install (overrides CHANNEL)
+#   M3CODE_HOME / T3CODE_HOME                        home directory (default: ~\.m3, or ~\.t3 if legacy state exists)
+#   M3CODE_INSTALL_BIN_DIR / T3CODE_INSTALL_BIN_DIR  where t3.exe is linked (default: ~\.local\bin)
+#   M3CODE_RELEASE_BASE_URL / T3CODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
-# The archive is unpacked into $T3CODE_HOME\runtime\versions\<version>, the
-# same layout `t3 service install` uses, so the service reuses this download.
+# The archive is unpacked into $M3CODE_HOME\runtime\versions\<version> (or $T3CODE_HOME), the
+# same layout `t3 service install` uses, so the service reuses this download
+# instead of fetching the release again.
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $repo = "pingdotgg/t3code"
-$baseUrl = if ($env:T3CODE_RELEASE_BASE_URL) { $env:T3CODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
-$t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $HOME ".t3" }
-$binDir = if ($env:T3CODE_INSTALL_BIN_DIR) { $env:T3CODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
+$rawBaseUrl = if ($env:M3CODE_RELEASE_BASE_URL) { $env:M3CODE_RELEASE_BASE_URL } elseif ($env:T3CODE_RELEASE_BASE_URL) { $env:T3CODE_RELEASE_BASE_URL } else { $null }
+$baseUrl = if ($rawBaseUrl) { $rawBaseUrl.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
+$defaultM3Home = Join-Path $HOME ".m3"
+$legacyT3Home = Join-Path $HOME ".t3"
+$m3HasState = (Test-Path (Join-Path $defaultM3Home "userdata")) -or (Test-Path (Join-Path $defaultM3Home "dev"))
+$defaultHome = if (-not $m3HasState -and (Test-Path $legacyT3Home)) { $legacyT3Home } else { $defaultM3Home }
+$t3Home = if ($env:M3CODE_HOME) { $env:M3CODE_HOME } elseif ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { $defaultHome }
+$binDir = if ($env:M3CODE_INSTALL_BIN_DIR) { $env:M3CODE_INSTALL_BIN_DIR } elseif ($env:T3CODE_INSTALL_BIN_DIR) { $env:T3CODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)
 
@@ -144,8 +150,8 @@ $arch = switch ($rawArch) {
   default { Fail "unsupported architecture $rawArch" }
 }
 
-$channel = if ($env:T3CODE_CHANNEL) { $env:T3CODE_CHANNEL } else { "stable" }
-$version = $env:T3CODE_VERSION
+$channel = if ($env:M3CODE_CHANNEL) { $env:M3CODE_CHANNEL } elseif ($env:T3CODE_CHANNEL) { $env:T3CODE_CHANNEL } else { "stable" }
+$version = if ($env:M3CODE_VERSION) { $env:M3CODE_VERSION } else { $env:T3CODE_VERSION }
 if (-not $version) {
   $tagPattern = switch ($channel) {
     "stable" { '^v\d+\.\d+\.\d+$' }
@@ -171,7 +177,7 @@ if (-not $version) {
 }
 if ($version -match '-preview\.') {
   Write-Warning "t3 $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set T3CODE_CHANNEL=stable (the default) for a supported build."
-  if ($channel -ne "preview" -and -not $env:T3CODE_VERSION) {
+  if ($channel -ne "preview" -and -not $env:M3CODE_VERSION -and -not $env:T3CODE_VERSION) {
     Fail "refusing a preview build that was not explicitly requested"
   }
 }

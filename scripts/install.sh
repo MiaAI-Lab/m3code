@@ -4,22 +4,30 @@
 #
 #   curl -fsSL https://t3.codes/install.sh | sh
 #
-# Environment:
-#   T3CODE_CHANNEL           release train to follow: stable, nightly, or preview
-#                            (default: stable; preview is a maintainers' test train)
-#   T3CODE_VERSION           exact version to install (overrides T3CODE_CHANNEL)
-#   T3CODE_HOME              T3 home directory (default: ~/.t3)
-#   T3CODE_INSTALL_BIN_DIR   where the `t3` command goes (default: ~/.local/bin)
-#   T3CODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
+# Environment (M3CODE_* takes precedence over legacy T3CODE_* fallbacks):
+#   M3CODE_CHANNEL / T3CODE_CHANNEL           release train to follow: stable, nightly, or preview
+#                                             (default: stable; preview is a maintainers' test train)
+#   M3CODE_VERSION / T3CODE_VERSION           exact version to install (overrides CHANNEL)
+#   M3CODE_HOME / T3CODE_HOME                 home directory (default: ~/.m3, or ~/.t3 if legacy state exists)
+#   M3CODE_INSTALL_BIN_DIR / T3CODE_INSTALL_BIN_DIR  where the `t3` command goes (default: ~/.local/bin)
+#   M3CODE_RELEASE_BASE_URL / T3CODE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
-# The archive is unpacked into $T3CODE_HOME/runtime/versions/<version>, the
+# The archive is unpacked into $M3CODE_HOME/runtime/versions/<version> (or $T3CODE_HOME), the
 # same layout `t3 service install` uses, so the service reuses this download
 # instead of fetching the release again.
 set -eu
 
 repo="pingdotgg/t3code"
-base_url="${T3CODE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-t3_home="${T3CODE_HOME:-$HOME/.t3}"
+base_url="${M3CODE_RELEASE_BASE_URL:-${T3CODE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}}"
+if [ -n "${M3CODE_HOME:-}" ]; then
+  t3_home="$M3CODE_HOME"
+elif [ -n "${T3CODE_HOME:-}" ]; then
+  t3_home="$T3CODE_HOME"
+elif [ ! -e "$HOME/.m3/userdata" ] && [ ! -e "$HOME/.m3/dev" ] && [ -e "$HOME/.t3" ]; then
+  t3_home="$HOME/.t3"
+else
+  t3_home="$HOME/.m3"
+fi
 case "$t3_home" in
   /*) ;;
   *)
@@ -28,7 +36,7 @@ case "$t3_home" in
     t3_home="${t3_cwd%??}/$t3_home"
     ;;
 esac
-bin_dir="${T3CODE_INSTALL_BIN_DIR:-$HOME/.local/bin}"
+bin_dir="${M3CODE_INSTALL_BIN_DIR:-${T3CODE_INSTALL_BIN_DIR:-$HOME/.local/bin}}"
 # Trailing slashes would put `//` in the paths the t3 command guard compares.
 while [ "${t3_home%/}" != "$t3_home" ] && [ "$t3_home" != / ]; do t3_home="${t3_home%/}"; done
 while [ "${bin_dir%/}" != "$bin_dir" ] && [ "$bin_dir" != / ]; do bin_dir="${bin_dir%/}"; done
@@ -182,8 +190,8 @@ else
   fail "sha256sum or shasum is required"
 fi
 
-channel="${T3CODE_CHANNEL:-stable}"
-version="${T3CODE_VERSION:-}"
+channel="${M3CODE_CHANNEL:-${T3CODE_CHANNEL:-stable}}"
+version="${M3CODE_VERSION:-${T3CODE_VERSION:-}}"
 if [ -z "$version" ]; then
   case "$channel" in
     stable) tag_pattern='v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)' ;;
@@ -215,7 +223,7 @@ case "$version" in
       "  Preview builds are cut by maintainers from unreleased branches to exercise the release" \
       "  pipeline. They can be broken, receive no fixes, and are never offered as updates." \
       "  Set T3CODE_CHANNEL=stable (the default) for a supported build." >&2
-    if [ "$channel" != "preview" ] && [ -z "${T3CODE_VERSION:-}" ]; then
+    if [ "$channel" != "preview" ] && [ -z "${M3CODE_VERSION:-${T3CODE_VERSION:-}}" ]; then
       fail "refusing a preview build that was not explicitly requested"
     fi
     ;;
