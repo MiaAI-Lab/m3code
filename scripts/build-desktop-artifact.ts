@@ -1086,6 +1086,11 @@ const REMOTE_RUNTIME_EXTRA_RESOURCE = {
   from: "apps/desktop/prod-resources/remote-runtime",
   to: "remote-runtime",
 };
+const BUILTIN_PLUGINS_SOURCE_DIR = "m3/plugins";
+const BUILTIN_PLUGINS_EXTRA_RESOURCE = {
+  from: "apps/desktop/prod-resources/plugins",
+  to: "plugins",
+};
 
 export const DESKTOP_EXTRA_RESOURCES = [
   {
@@ -2759,6 +2764,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
   remoteRuntimeBundled = false,
+  builtinPluginsBundled = false,
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
@@ -2789,6 +2795,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
       ...(remoteRuntimeBundled ? [REMOTE_RUNTIME_EXTRA_RESOURCE] : []),
+      ...(builtinPluginsBundled ? [BUILTIN_PLUGINS_EXTRA_RESOURCE] : []),
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
@@ -3846,6 +3853,24 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (remoteRuntimeBundled) {
     yield* fs.copy(remoteRuntimeDir, path.join(stageProdResourcesDir, "remote-runtime"));
   }
+  const builtinPluginsSourceDir = path.join(repoRoot, BUILTIN_PLUGINS_SOURCE_DIR);
+  const builtinPluginsBundled = yield* fs.exists(builtinPluginsSourceDir);
+  if (builtinPluginsBundled) {
+    const stagedPluginsDir = path.join(stageProdResourcesDir, "plugins");
+    yield* fs.copy(builtinPluginsSourceDir, stagedPluginsDir);
+    const pluginEntries = yield* fs.readDirectory(stagedPluginsDir);
+    for (const entry of pluginEntries) {
+      const fullEntryDir = path.join(stagedPluginsDir, entry);
+      const stat = yield* fs.stat(fullEntryDir).pipe(Effect.orElseSucceed(() => undefined));
+      if (!stat || stat.type !== "Directory") continue;
+      const pluginFiles = yield* fs.readDirectory(fullEntryDir);
+      for (const file of pluginFiles) {
+        if (/\.test\.[cm]?[jt]sx?$/i.test(file)) {
+          yield* fs.remove(path.join(fullEntryDir, file), { force: true });
+        }
+      }
+    }
+  }
 
   const configuredMacPasskeySigning =
     options.platform === "mac" && options.signed
@@ -3935,6 +3960,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
       options.arch,
       remoteRuntimeBundled,
+      builtinPluginsBundled,
     ),
     dependencies: stageDependencies,
     devDependencies: {

@@ -65,12 +65,14 @@ async function proxyToSidecar(
   const body = hasBody ? await request.readBytes() : undefined;
   const contentType = request.headers["content-type"];
   const accept = request.headers["accept"];
+  const authToken = manager.getSidecarAuthToken(pluginId);
 
   try {
     const upstream = await fetch(targetUrl, {
       method,
       headers: {
         ...(typeof contentType === "string" ? { "content-type": contentType } : {}),
+        ...(authToken ? { "x-m3-plugin-token": authToken } : {}),
         accept: typeof accept === "string" ? accept : "*/*",
       },
       ...(body !== undefined ? { body } : {}),

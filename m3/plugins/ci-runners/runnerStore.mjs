@@ -88,6 +88,17 @@ export class RunnerStore {
   constructor(dataDir = resolveDefaultDataDir()) {
     this.dataDir = NodePath.resolve(dataDir);
     this.statePath = NodePath.join(this.dataDir, "runners.json");
+    this._writeQueue = Promise.resolve();
+  }
+
+  /** Serialize all read-modify-write operations so concurrent mutations cannot lose updates. */
+  withWriteLock(fn) {
+    const next = this._writeQueue.then(fn, fn);
+    this._writeQueue = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
   }
 
   async readState() {
@@ -161,98 +172,110 @@ export class RunnerStore {
       updatedAt: now,
     };
 
-    const state = await this.readState();
-    if (state.runners.some((r) => r.id === runner.id)) {
-      throw new Error(`Runner "${runner.id}" already exists.`);
-    }
-    state.runners.push(runner);
-    await this.writeState(state);
-    return toPublicRunner(runner);
+    return this.withWriteLock(async () => {
+      const state = await this.readState();
+      if (state.runners.some((r) => r.id === runner.id)) {
+        throw new Error(`Runner "${runner.id}" already exists.`);
+      }
+      state.runners.push(runner);
+      await this.writeState(state);
+      return toPublicRunner(runner);
+    });
   }
 
   async updateRunner(id, patch) {
     const rec = asRecord(patch);
     if (!rec) throw new Error("Update payload must be a JSON object.");
 
-    const state = await this.readState();
-    const index = state.runners.findIndex((r) => r.id === id);
-    if (index === -1) return null;
+    return this.withWriteLock(async () => {
+      const state = await this.readState();
+      const index = state.runners.findIndex((r) => r.id === id);
+      if (index === -1) return null;
 
-    const existing = state.runners[index];
-    const nextProvider =
-      rec.provider !== undefined ? nonEmptyString(rec.provider) : existing.provider;
-    if (!nextProvider || !PROVIDER_SET.has(nextProvider)) {
-      throw new Error(`Unsupported provider "${String(rec.provider)}".`);
-    }
+      const existing = state.runners[index];
+      const nextProvider =
+        rec.provider !== undefined ? nonEmptyString(rec.provider) : existing.provider;
+      if (!nextProvider || !PROVIDER_SET.has(nextProvider)) {
+        throw new Error(`Unsupported provider "${String(rec.provider)}".`);
+      }
 
-    const updated = {
-      ...existing,
-      name: rec.name !== undefined ? (nonEmptyString(rec.name) ?? existing.name) : existing.name,
-      provider: nextProvider,
-      apiBaseUrl:
-        rec.apiBaseUrl !== undefined ? validateApiBaseUrl(rec.apiBaseUrl) : existing.apiBaseUrl,
-      repo:
-        rec.repo !== undefined
-          ? typeof rec.repo === "string"
-            ? rec.repo.trim()
-            : ""
-          : existing.repo,
-      defaultWorkflow:
-        rec.defaultWorkflow !== undefined
-          ? typeof rec.defaultWorkflow === "string"
-            ? rec.defaultWorkflow.trim()
-            : ""
-          : existing.defaultWorkflow,
-      defaultRef:
-        rec.defaultRef !== undefined
-          ? (nonEmptyString(rec.defaultRef) ?? "main")
-          : existing.defaultRef,
-      labels: rec.labels !== undefined ? normalizeLabels(rec.labels) : existing.labels,
-      token:
-        rec.token !== undefined
-          ? typeof rec.token === "string" && rec.token.trim().length > 0
-            ? rec.token.trim()
-            : rec.clearToken === true
-              ? ""
-              : existing.token
-          : existing.token,
-      deploy: rec.deploy !== undefined ? (asRecord(rec.deploy) ?? null) : existing.deploy,
-      updatedAt: new Date().toISOString(),
-    };
+      const nextApiBaseUrl =
+        rec.apiBaseUrl !== undefined ? validateApiBaseUrl(rec.apiBaseUrl) : existing.apiBaseUrl;
+      const apiBaseUrlChanged = nextApiBaseUrl !== existing.apiBaseUrl;
+      const hasNewToken = typeof rec.token === "string" && rec.token.trim().length > 0;
+      // Clear stored credentials when apiBaseUrl changes without a new token so
+      // a URL update cannot exfiltrate an existing secret to a different host.
+      const nextToken = hasNewToken
+        ? rec.token.trim()
+        : rec.clearToken === true || apiBaseUrlChanged
+          ? ""
+          : existing.token;
 
-    state.runners[index] = updated;
-    await this.writeState(state);
-    return toPublicRunner(updated);
+      const updated = {
+        ...existing,
+        name: rec.name !== undefined ? (nonEmptyString(rec.name) ?? existing.name) : existing.name,
+        provider: nextProvider,
+        apiBaseUrl: nextApiBaseUrl,
+        repo:
+          rec.repo !== undefined
+            ? typeof rec.repo === "string"
+              ? rec.repo.trim()
+              : ""
+            : existing.repo,
+        defaultWorkflow:
+          rec.defaultWorkflow !== undefined
+            ? typeof rec.defaultWorkflow === "string"
+              ? rec.defaultWorkflow.trim()
+              : ""
+            : existing.defaultWorkflow,
+        defaultRef:
+          rec.defaultRef !== undefined
+            ? (nonEmptyString(rec.defaultRef) ?? "main")
+            : existing.defaultRef,
+        labels: rec.labels !== undefined ? normalizeLabels(rec.labels) : existing.labels,
+        token: nextToken,
+        deploy: rec.deploy !== undefined ? (asRecord(rec.deploy) ?? null) : existing.deploy,
+        updatedAt: new Date().toISOString(),
+      };
+
+      state.runners[index] = updated;
+      await this.writeState(state);
+      return toPublicRunner(updated);
+    });
   }
 
   async deleteRunner(id) {
-    const state = await this.readState();
-    const next = state.runners.filter((r) => r.id !== id);
-    if (next.length === state.runners.length) return false;
-    state.runners = next;
-    await this.writeState(state);
-    return true;
+    return this.withWriteLock(async () => {
+      const state = await this.readState();
+      const next = state.runners.filter((r) => r.id !== id);
+      if (next.length === state.runners.length) return false;
+      state.runners = next;
+      await this.writeState(state);
+      return true;
+    });
   }
 
   async recordLocalRun(entry) {
-    const state = await this.readState();
-    const record = {
-      id: entry.id ?? `run_${NodeCrypto.randomBytes(6).toString("hex")}`,
-      runnerId: entry.runnerId,
-      ref: entry.ref ?? "main",
-      workflow: entry.workflow ?? "",
-      command: entry.command ?? "",
-      status: entry.status ?? "queued",
-      conclusion: entry.conclusion ?? null,
-      url: entry.url ?? null,
-      createdAt: entry.createdAt ?? new Date().toISOString(),
-    };
-    state.runs = [record, ...state.runs.filter((r) => r.id !== record.id)].slice(
-      0,
-      MAX_RUN_HISTORY,
-    );
-    await this.writeState(state);
-    return record;
+    return this.withWriteLock(async () => {
+      const state = await this.readState();
+      const record = {
+        id: entry.id ?? `run_${NodeCrypto.randomBytes(6).toString("hex")}`,
+        runnerId: entry.runnerId,
+        ref: entry.ref ?? "main",
+        workflow: entry.workflow ?? "",
+        command: entry.command ?? "",
+        status: entry.status ?? "queued",
+        conclusion: entry.conclusion ?? null,
+        url: entry.url ?? null,
+        createdAt: entry.createdAt ?? new Date().toISOString(),
+      };
+      state.runs = [record, ...state.runs.filter((r) => r.id !== record.id)].slice(
+        0,
+        MAX_RUN_HISTORY,
+      );
+      await this.writeState(state);
+      return record;
+    });
   }
 
   async listLocalRuns(runnerId) {

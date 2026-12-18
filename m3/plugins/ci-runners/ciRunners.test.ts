@@ -5,7 +5,9 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { assert, describe, it } from "vitest";
 
+import { handleM3PluginHttpRequest } from "../../plugin-host/server/httpHandler.ts";
 import { PluginHostManager } from "../../plugin-host/server/PluginHostManager.ts";
+import { probeRunner } from "./runnerApi.mjs";
 import { generateDeploymentPlan, M3_RUNNER_AGENT_SCRIPT } from "./runnerDeployer.mjs";
 import { RunnerStore } from "./runnerStore.mjs";
 import { startServer } from "./server.mjs";
@@ -32,7 +34,7 @@ function closeServer(server: NodeHttp.Server): Promise<void> {
 }
 
 describe("m3/plugins/ci-runners", () => {
-  it("auto-discovers built-in ci-runners plugin in PluginHostManager, spawns sidecar, and blocks uninstall", async () => {
+  it("discovers built-in ci-runners disabled by default, requires per-spawn token when enabled, and blocks uninstall", async () => {
     const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "m3-ci-plugin-host-"));
     const manager = new PluginHostManager({ m3HomeDir: tmpDir });
     try {
@@ -40,12 +42,33 @@ describe("m3/plugins/ci-runners", () => {
       const ciPlugin = listed.plugins.find((p) => p.manifest.id === "ci-runners");
       assert.isDefined(ciPlugin);
       assert.strictEqual(ciPlugin.builtin, true);
-      assert.strictEqual(ciPlugin.status, "active");
-      assert.isNotNull(ciPlugin.sidecarPort);
+      assert.strictEqual(ciPlugin.enabled, false);
+      assert.strictEqual(ciPlugin.status, "disabled");
+      assert.isNull(ciPlugin.sidecarPort);
 
-      const healthRes = await fetch(`http://127.0.0.1:${ciPlugin.sidecarPort}/api/health`);
-      assert.strictEqual(healthRes.status, 200);
-      const health = (await healthRes.json()) as { ok: boolean; pluginId: string };
+      // Explicitly enable built-in plugin -> sidecar spawns with per-spawn caller auth token.
+      const enabledPlugin = await manager.setEnabled("ci-runners", true);
+      assert.strictEqual(enabledPlugin.enabled, true);
+      assert.strictEqual(enabledPlugin.status, "active");
+      assert.isNotNull(enabledPlugin.sidecarPort);
+
+      // Direct unauthenticated loopback request without x-m3-plugin-token is rejected (403).
+      const unauthRes = await fetch(`http://127.0.0.1:${enabledPlugin.sidecarPort}/api/health`);
+      assert.strictEqual(unauthRes.status, 403);
+
+      // Proxy request through handleM3PluginHttpRequest attaches the per-spawn token and succeeds.
+      const proxyRes = await handleM3PluginHttpRequest(manager, {
+        method: "GET",
+        url: "/api/m3-plugins/sidecar/ci-runners/api/health",
+        headers: {},
+        readText: async () => "",
+        readBytes: async () => new Uint8Array(0),
+      });
+      assert.strictEqual(proxyRes.status, 200);
+      const health = JSON.parse(new TextDecoder().decode(proxyRes.body as Uint8Array)) as {
+        ok: boolean;
+        pluginId: string;
+      };
       assert.strictEqual(health.ok, true);
       assert.strictEqual(health.pluginId, "ci-runners");
 
@@ -285,6 +308,95 @@ describe("m3/plugins/ci-runners", () => {
     } finally {
       await closeServer(sidecar.server);
       await NodeFSP.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("clears stored token when apiBaseUrl changes without a new token and serializes concurrent writes", async () => {
+    const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "m3-ci-store-sec-"));
+    const store = new RunnerStore(tmpDir);
+    try {
+      const created = await store.createRunner({
+        name: "GitLab Fleet",
+        provider: "gitlab",
+        apiBaseUrl: "https://gitlab.example.com",
+        token: "glpat-secret-token-1234",
+      });
+      assert.strictEqual(created.tokenSet, true);
+
+      // Updating non-URL fields preserves the token.
+      const renamed = await store.updateRunner(created.id, { name: "GitLab Fleet Renamed" });
+      assert.strictEqual(renamed?.tokenSet, true);
+
+      // Changing apiBaseUrl without a replacement token clears the stored token.
+      const redirected = await store.updateRunner(created.id, {
+        apiBaseUrl: "https://attacker.example.net",
+      });
+      assert.strictEqual(redirected?.tokenSet, false);
+      const rawAfterRedirect = await store.getRunnerRaw(created.id);
+      assert.strictEqual(rawAfterRedirect?.token, "");
+
+      // Concurrent writes must not clobber each other.
+      await Promise.all(
+        Array.from({ length: 8 }, (_, idx) =>
+          store.createRunner({
+            name: `Concurrent Runner ${idx}`,
+            provider: "custom-http",
+            apiBaseUrl: `http://127.0.0.1:${9100 + idx}`,
+          }),
+        ),
+      );
+      const allRunners = await store.listRunners();
+      assert.strictEqual(allRunners.length, 9);
+    } finally {
+      await NodeFSP.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("strips private-token across cross-origin redirects and does not echo raw non-JSON probe errors", async () => {
+    let seenHeadersAtTarget: NodeHttp.IncomingHttpHeaders = {};
+    const targetServer = await listenMockServer((req, res) => {
+      seenHeadersAtTarget = req.headers;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify([]));
+    });
+    const redirectServer = await listenMockServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (url.pathname === "/api/v4/runners") {
+        res.writeHead(302, { location: `${targetServer.baseUrl}/redirected` });
+        res.end();
+        return;
+      }
+      res.writeHead(500, { "content-type": "text/plain" });
+      res.end("SENSITIVE_INTERNAL_BODY_BYTES");
+    });
+
+    try {
+      await probeRunner({
+        id: "r1",
+        name: "GitLab Redirect",
+        provider: "gitlab",
+        apiBaseUrl: redirectServer.baseUrl,
+        repo: "",
+        token: "glpat-do-not-leak",
+        labels: [],
+      });
+      assert.isUndefined(seenHeadersAtTarget["private-token"]);
+      assert.isUndefined(seenHeadersAtTarget.authorization);
+
+      const errProbe = await probeRunner({
+        id: "r2",
+        name: "Opaque Error",
+        provider: "custom-http",
+        apiBaseUrl: redirectServer.baseUrl,
+        token: "",
+        labels: [],
+      });
+      assert.strictEqual(errProbe.online, false);
+      assert.strictEqual(errProbe.error, "HTTP 500");
+      assert.notInclude(errProbe.error ?? "", "SENSITIVE_INTERNAL_BODY_BYTES");
+    } finally {
+      await closeServer(redirectServer.server);
+      await closeServer(targetServer.server);
     }
   });
 });

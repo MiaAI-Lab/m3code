@@ -1,4 +1,44 @@
 const DEFAULT_TIMEOUT_MS = 12_000;
+const MAX_REDIRECTS = 3;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const SENSITIVE_HEADER_NAMES = new Set(["authorization", "private-token", "x-github-api-version"]);
+
+function stripSensitiveHeaders(headers) {
+  const cleaned = {};
+  for (const [key, value] of Object.entries(headers ?? {})) {
+    if (!SENSITIVE_HEADER_NAMES.has(key.toLowerCase())) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned;
+}
+
+async function readBoundedText(response, maxBytes = MAX_RESPONSE_BYTES) {
+  if (!response.body) {
+    return (await response.text()).slice(0, maxBytes);
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (total + value.byteLength > maxBytes) {
+        const remaining = maxBytes - total;
+        if (remaining > 0) chunks.push(value.subarray(0, remaining));
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 function authHeaders(runner) {
   const headers = {
@@ -27,12 +67,52 @@ function authHeaders(runner) {
 
 async function fetchJson(url, options = {}) {
   const startedAt = Date.now();
-  const response = await fetch(url, {
-    ...options,
-    signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-  });
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const deadline = startedAt + timeoutMs;
+  let currentUrl = new URL(url);
+  let method = options.method ?? "GET";
+  let headers = { ...options.headers };
+  let body = options.body;
+  let response;
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const remainingMs = Math.max(100, deadline - Date.now());
+    response = await fetch(currentUrl.toString(), {
+      method,
+      headers,
+      ...(body !== undefined ? { body } : {}),
+      redirect: "manual",
+      signal: AbortSignal.timeout(remainingMs),
+    });
+
+    if (!REDIRECT_STATUSES.has(response.status)) {
+      break;
+    }
+    const location = response.headers.get("location");
+    if (!location || hop === MAX_REDIRECTS) {
+      break;
+    }
+    await response.body?.cancel().catch(() => {});
+    const nextUrl = new URL(location, currentUrl);
+    if (nextUrl.protocol !== "http:" && nextUrl.protocol !== "https:") {
+      throw new Error(`Blocked redirect to unsupported protocol "${nextUrl.protocol}".`);
+    }
+    if (nextUrl.origin !== currentUrl.origin) {
+      // Never forward credentials (including custom private-token) across origins.
+      headers = stripSensitiveHeaders(headers);
+    }
+    if (
+      response.status === 303 ||
+      ((response.status === 301 || response.status === 302) && method === "POST")
+    ) {
+      method = "GET";
+      body = undefined;
+    }
+    currentUrl = nextUrl;
+  }
+
   const latencyMs = Date.now() - startedAt;
-  const text = await response.text();
+  const text = await readBoundedText(response);
   let json = null;
   try {
     json = text.length > 0 ? JSON.parse(text) : null;
@@ -77,7 +157,10 @@ export async function probeRunner(runner) {
           status: "error",
           httpStatus: res.status,
           latencyMs: res.latencyMs,
-          error: res.json?.error ?? res.text.slice(0, 300) ?? `HTTP ${res.status}`,
+          error:
+            typeof res.json?.error === "string" && res.json.error.trim().length > 0
+              ? res.json.error.trim().slice(0, 300)
+              : `HTTP ${res.status}`,
           nodes: [],
         };
       }

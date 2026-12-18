@@ -1,6 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off globalFetch:off -- standalone M3 plugin host manages ~/.m3/plugins, sidecar processes, and dynamic localhost ports outside Effect core.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
+import * as NodeModule from "node:module";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -27,6 +29,7 @@ interface PersistedPluginsState {
 interface RunningSidecar {
   readonly pluginId: string;
   readonly port: number;
+  readonly authToken: string;
   readonly child: NodeChildProcess.ChildProcess;
   readonly startedAt: number;
   lastError?: string;
@@ -134,10 +137,38 @@ function runGitClone(url: string, targetDir: string): Promise<void> {
   });
 }
 
-const DEFAULT_BUILTIN_PLUGINS_DIR = NodePath.resolve(
-  NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)),
-  "../../plugins",
-);
+function isNodeSingleExecutable(): boolean {
+  try {
+    const req = NodeModule.createRequire(import.meta.url);
+    const sea = req("node:sea") as { isSea?: () => boolean };
+    return typeof sea.isSea === "function" && sea.isSea();
+  } catch {
+    return false;
+  }
+}
+
+export function resolveDefaultBuiltinPluginsDirs(): ReadonlyArray<string> {
+  const dirs: string[] = [];
+  const envDir = process.env.M3_BUILTIN_PLUGINS_DIR?.trim();
+  if (envDir) {
+    dirs.push(NodePath.resolve(envDir));
+  }
+  const moduleDir = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
+  // Bundled npm / server dist layout: apps/server/dist/plugins alongside dist/bin.mjs
+  dirs.push(NodePath.resolve(moduleDir, "plugins"));
+  // Source tree layout: m3/plugin-host/server -> m3/plugins
+  dirs.push(NodePath.resolve(moduleDir, "../../plugins"));
+  // Packaged Electron extraResources layout
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (typeof resourcesPath === "string" && resourcesPath.length > 0) {
+    dirs.push(NodePath.resolve(resourcesPath, "plugins"));
+  }
+  // Single-executable sibling plugins directory
+  if (process.execPath) {
+    dirs.push(NodePath.resolve(NodePath.dirname(process.execPath), "plugins"));
+  }
+  return [...new Set(dirs)];
+}
 
 export class PluginHostManager {
   readonly m3HomeDir: string;
@@ -157,7 +188,7 @@ export class PluginHostManager {
     this.builtinPluginsDirs =
       options.builtinPluginsDirs !== undefined
         ? options.builtinPluginsDirs.map((dir) => NodePath.resolve(dir))
-        : [DEFAULT_BUILTIN_PLUGINS_DIR];
+        : resolveDefaultBuiltinPluginsDirs();
     this.statePath = NodePath.join(this.m3HomeDir, "userdata", "plugins-state.json");
   }
 
@@ -209,9 +240,11 @@ export class PluginHostManager {
     }
 
     const port = await allocateLoopbackPort();
+    const authToken = NodeCrypto.randomBytes(32).toString("hex");
     // Desktop runs the server as Electron with ELECTRON_RUN_AS_NODE=1, and GUI sessions often
-    // have no `node` on PATH, so reuse our own binary in node mode for "node" sidecars.
-    const useOwnNode = manifest.runtime.command === "node";
+    // have no `node` on PATH, so reuse our own binary in node mode for "node" sidecars
+    // except inside a Node SEA binary where process.execPath invokes the CLI itself.
+    const useOwnNode = manifest.runtime.command === "node" && !isNodeSingleExecutable();
     const resolvedCommand = useOwnNode ? process.execPath : manifest.runtime.command;
     const dataDir = NodePath.join(this.m3HomeDir, "userdata", "plugins", manifest.id);
     const child = NodeChildProcess.spawn(resolvedCommand, [...manifest.runtime.args], {
@@ -221,6 +254,7 @@ export class PluginHostManager {
         ...manifest.runtime.env,
         PORT: String(port),
         M3_PLUGIN_PORT: String(port),
+        M3_PLUGIN_AUTH_TOKEN: authToken,
         M3_PLUGIN_ID: manifest.id,
         M3_PLUGIN_DIR: rootDir,
         M3_HOME_DIR: this.m3HomeDir,
@@ -233,6 +267,7 @@ export class PluginHostManager {
     const running: RunningSidecar = {
       pluginId: manifest.id,
       port,
+      authToken,
       child,
       startedAt: Date.now(),
     };
@@ -265,6 +300,7 @@ export class PluginHostManager {
     while (Date.now() < deadline && child.exitCode === null) {
       try {
         const response = await fetch(`http://127.0.0.1:${port}${healthPath}`, {
+          headers: { "x-m3-plugin-token": authToken },
           signal: AbortSignal.timeout(300),
         });
         if (response.status < 500) break;
@@ -350,7 +386,8 @@ export class PluginHostManager {
 
         const { manifest } = validated;
         const saved = state.plugins[manifest.id];
-        const enabled = saved?.enabled ?? true;
+        // Built-in plugins stay disabled by default until explicitly enabled by the user.
+        const enabled = saved?.enabled ?? !builtin;
 
         if (!enabled) {
           await this.stopSidecar(manifest.id);
@@ -573,5 +610,9 @@ export class PluginHostManager {
 
   getSidecarPort(pluginId: string): number | null {
     return this.sidecars.get(pluginId)?.port ?? null;
+  }
+
+  getSidecarAuthToken(pluginId: string): string | null {
+    return this.sidecars.get(pluginId)?.authToken ?? null;
   }
 }

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
@@ -47,9 +48,9 @@ function readJsonBody(req) {
 
 const LOOPBACK_HOST_RE = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
-// This sidecar has no auth of its own: only the plugin host proxy (which checks the admin
-// session and forwards no Origin/Sec-Fetch-* headers) may reach it. Browser-originated or
-// DNS-rebound requests straight to the loopback port could otherwise run deployments.
+// This sidecar only serves requests from the plugin host proxy (which checks the admin
+// session, strips Origin/Sec-Fetch-* headers, and attaches the per-spawn caller token).
+// Browser-originated, DNS-rebound, or unauthenticated local requests are rejected.
 function isDirectBrowserRequest(req) {
   const host = req.headers.host ?? "";
   return (
@@ -59,10 +60,28 @@ function isDirectBrowserRequest(req) {
   );
 }
 
-export function createCiRunnersRequestHandler(store = new RunnerStore()) {
+function isValidCallerToken(req, expectedToken) {
+  if (!expectedToken) return true;
+  const provided =
+    typeof req.headers["x-m3-plugin-token"] === "string" ? req.headers["x-m3-plugin-token"] : "";
+  const expectedBuf = Buffer.from(expectedToken, "utf8");
+  const providedBuf = Buffer.from(provided, "utf8");
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return NodeCrypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
+export function createCiRunnersRequestHandler(store = new RunnerStore(), options = {}) {
+  const expectedToken =
+    typeof options.authToken === "string"
+      ? options.authToken
+      : (process.env.M3_PLUGIN_AUTH_TOKEN ?? "");
+
   return async function handleRequest(req, res) {
     if (isDirectBrowserRequest(req)) {
       return sendJson(res, 403, { ok: false, error: "Use the M3 plugin host proxy." });
+    }
+    if (!isValidCallerToken(req, expectedToken)) {
+      return sendJson(res, 403, { ok: false, error: "Invalid or missing plugin auth token." });
     }
     const method = req.method ?? "GET";
     const parsedUrl = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -199,12 +218,20 @@ export function createCiRunnersRequestHandler(store = new RunnerStore()) {
         let registeredRunner = null;
         if (result.ok && body.autoRegister === true) {
           try {
+            // Never save a GitHub/GitLab/Forgejo runner registration token as an API token.
+            const autoToken =
+              typeof body.apiToken === "string" && body.apiToken.trim().length > 0
+                ? body.apiToken.trim()
+                : result.plan.provider === "custom-http" &&
+                    typeof body.registrationToken === "string"
+                  ? body.registrationToken.trim()
+                  : "";
             registeredRunner = await store.createRunner({
               name: result.plan.name,
               provider: result.plan.provider,
               apiBaseUrl: result.plan.suggestedApiBaseUrl,
               labels: result.plan.labels,
-              token: typeof body.registrationToken === "string" ? body.registrationToken : "",
+              token: autoToken,
               deploy: { mode: result.mode, host: body.sshHost ?? "127.0.0.1" },
             });
           } catch {
@@ -241,7 +268,9 @@ export function startServer(options = {}) {
   const port = Number(options.port ?? process.env.M3_PLUGIN_PORT ?? process.env.PORT ?? 0);
   const host = options.host ?? "127.0.0.1";
   const store = options.store ?? new RunnerStore(options.dataDir);
-  const server = NodeHttp.createServer(createCiRunnersRequestHandler(store));
+  const server = NodeHttp.createServer(
+    createCiRunnersRequestHandler(store, { authToken: options.authToken }),
+  );
   return new Promise((resolve, reject) => {
     server.on("error", reject);
     server.listen(port, host, () => {

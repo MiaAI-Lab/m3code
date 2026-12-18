@@ -99,6 +99,26 @@ const buildCmd = Command.make(
       } else {
         yield* Effect.logWarning("[cli] Web dist not found. Skipping client bundle.");
       }
+
+      const builtinPluginsSource = path.join(repoRoot, "m3/plugins");
+      const builtinPluginsTarget = path.join(serverDir, "dist/plugins");
+      if (yield* fs.exists(builtinPluginsSource)) {
+        yield* fs.copy(builtinPluginsSource, builtinPluginsTarget);
+        // Strip test files from packaged built-in plugins.
+        const pluginDirs = yield* fs.readDirectory(builtinPluginsTarget);
+        for (const pluginDir of pluginDirs) {
+          const fullPluginDir = path.join(builtinPluginsTarget, pluginDir);
+          const stat = yield* fs.stat(fullPluginDir).pipe(Effect.orElseSucceed(() => undefined));
+          if (!stat || stat.type !== "Directory") continue;
+          const files = yield* fs.readDirectory(fullPluginDir);
+          for (const file of files) {
+            if (/\.test\.[cm]?[jt]sx?$/i.test(file)) {
+              yield* fs.remove(path.join(fullPluginDir, file), { force: true });
+            }
+          }
+        }
+        yield* Effect.log("[cli] Bundled built-in plugins into dist/plugins");
+      }
     }),
 ).pipe(Command.withDescription("Build the server package (tsdown + bundle web client)."));
 

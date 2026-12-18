@@ -81,8 +81,11 @@ function sendJson(res, status, data) {
 
 function isAuthorized(req) {
   if (!TOKEN) return true;
-  const auth = req.headers.authorization || "";
-  return auth === \`Bearer \${TOKEN}\`;
+  const auth = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
+  const expected = Buffer.from(\`Bearer \${TOKEN}\`, "utf8");
+  const provided = Buffer.from(auth, "utf8");
+  if (expected.length !== provided.length) return false;
+  return crypto.timingSafeEqual(expected, provided);
 }
 
 function readJson(req) {

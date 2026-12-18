@@ -168,4 +168,75 @@ http.createServer((req, res) => {
       await NodeFSP.rm(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("keeps built-in plugins disabled by default and injects a per-spawn auth token when enabled", async () => {
+    const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "m3-plugin-builtin-test-"));
+    const builtinRoot = NodePath.join(tmpDir, "builtin-plugins");
+    const pluginDir = NodePath.join(builtinRoot, "builtin-sidecar");
+    await NodeFSP.mkdir(pluginDir, { recursive: true });
+    await NodeFSP.writeFile(
+      NodePath.join(pluginDir, "plugin.json"),
+      JSON.stringify({
+        id: "builtin-sidecar",
+        name: "Builtin Sidecar",
+        version: "1.0.0",
+        runtime: {
+          type: "sidecar",
+          command: "node",
+          args: ["server.mjs"],
+          healthPath: "/health",
+        },
+        slots: ["right-panel"],
+      }),
+    );
+    await NodeFSP.writeFile(
+      NodePath.join(pluginDir, "server.mjs"),
+      `import http from "node:http";
+const port = Number(process.env.M3_PLUGIN_PORT || process.env.PORT);
+const expected = process.env.M3_PLUGIN_AUTH_TOKEN || "";
+http.createServer((req, res) => {
+  if (!expected || req.headers["x-m3-plugin-token"] !== expected) {
+    res.writeHead(403, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: false }));
+    return;
+  }
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(JSON.stringify({ ok: true }));
+}).listen(port, "127.0.0.1");
+`,
+    );
+
+    const manager = new PluginHostManager({
+      m3HomeDir: NodePath.join(tmpDir, "home"),
+      builtinPluginsDirs: [builtinRoot],
+    });
+    try {
+      const initial = await manager.list();
+      const rec = initial.plugins.find((p) => p.manifest.id === "builtin-sidecar");
+      assert.isDefined(rec);
+      assert.strictEqual(rec.builtin, true);
+      assert.strictEqual(rec.enabled, false);
+      assert.strictEqual(rec.status, "disabled");
+      assert.isNull(rec.sidecarPort);
+      assert.isNull(manager.getSidecarAuthToken("builtin-sidecar"));
+
+      const enabled = await manager.setEnabled("builtin-sidecar", true);
+      assert.strictEqual(enabled.enabled, true);
+      assert.strictEqual(enabled.status, "active");
+      assert.isNotNull(enabled.sidecarPort);
+      const token = manager.getSidecarAuthToken("builtin-sidecar");
+      assert.isString(token);
+      assert.isAtLeast(token.length, 32);
+
+      const unauth = await fetch(`http://127.0.0.1:${enabled.sidecarPort}/health`);
+      assert.strictEqual(unauth.status, 403);
+      const authed = await fetch(`http://127.0.0.1:${enabled.sidecarPort}/health`, {
+        headers: { "x-m3-plugin-token": token },
+      });
+      assert.strictEqual(authed.status, 200);
+    } finally {
+      await manager.shutdown();
+      await NodeFSP.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
