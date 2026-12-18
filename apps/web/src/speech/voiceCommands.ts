@@ -29,18 +29,18 @@ function normalizePhrase(input: string): string {
 
 function stripTrailingSendPhrase(text: string): { readonly text: string; readonly send: boolean } {
   const match = text.match(
-    /^(.*?)(?:[,.;:!?—–-\s]+)(send it|send message|send prompt|submit message|submit prompt|over)[.!?]*$/i,
+    /^(.*?)(?:[,.;:!?—–-\s]+)(send it|send message|send prompt|submit message|submit prompt)[.!?]*$/i,
   );
   if (match) {
     return { text: match[1]!.trim(), send: true };
   }
   const standalone = normalizePhrase(text);
   if (
-    standalone === "send" ||
     standalone === "send it" ||
     standalone === "send message" ||
-    standalone === "submit" ||
-    standalone === "submit message"
+    standalone === "send prompt" ||
+    standalone === "submit message" ||
+    standalone === "submit prompt"
   ) {
     return { text: "", send: true };
   }
@@ -109,16 +109,15 @@ export function parseVoiceCommand(
   const normalized = normalizePhrase(trimmed);
 
   if (
-    normalized === "stop" ||
     normalized === "stop generating" ||
     normalized === "stop generation" ||
     normalized === "cancel turn" ||
-    normalized === "interrupt"
+    normalized === "interrupt turn"
   ) {
     return { kind: "stop" };
   }
 
-  if (normalized === "clear" || normalized === "clear draft" || normalized === "clear prompt") {
+  if (normalized === "clear draft" || normalized === "clear prompt") {
     return { kind: "clear" };
   }
 

@@ -606,14 +606,16 @@ export const ClientSettingsSchema = Schema.Struct({
     ),
   ),
   speechCorrectionWord: SpeechCorrectionCue.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
-  voiceCommandsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  voiceCommandsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   voiceAutoSend: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   voiceSilenceTimeoutMs: Schema.Finite.check(
     Schema.isGreaterThanOrEqualTo(800),
     Schema.isLessThanOrEqualTo(5_000),
   ).pipe(Schema.withDecodingDefault(Effect.succeed(1_800))),
-  // Local 2nd-pass transcript polish (capitals, punctuation, typos) with zero external API calls.
-  speechLocalTwoPhaseCleanup: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Opt-in local 2nd-pass transcript polish (capitals, punctuation, typos) with zero external API calls.
+  speechLocalTwoPhaseCleanup: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   // A locale code or "system". Open string so new locales and downgrades need no migration.
   language: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("en"))),
   snapShotEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),

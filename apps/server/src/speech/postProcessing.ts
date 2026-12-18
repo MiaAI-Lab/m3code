@@ -44,11 +44,6 @@ const make = Effect.gen(function* () {
         const instructions =
           (mode === "custom" ? customInstructions.trim() : "") ||
           DEFAULT_SPEECH_POST_PROCESSING_PROMPT;
-        const localFallback = () =>
-          cleanTranscriptLocally(input.transcript, {
-            customWords: input.options.speechCustomWords,
-            correctionWord: input.options.speechCorrectionWord,
-          });
         const localEndpoint = parseLocalCleanupEndpoint(
           settings.speechLocalCleanupEndpointUrl,
           settings.speechLocalCleanupModel,
@@ -63,30 +58,30 @@ const make = Effect.gen(function* () {
                 input.options.speechCustomWords,
                 signal,
               ),
-            catch: () => null,
-          }).pipe(Effect.orElseSucceed(localFallback));
+            catch: (cause) => cause,
+          });
           return { text: text.length > 0 ? text : input.transcript };
         }
-        const hasConfiguredModel =
-          settings.speechPostProcessingModelSelection !== null ||
-          settings.textGenerationModelSelection !== null;
-        if (!hasConfiguredModel) {
-          return { text: localFallback() };
+        if (input.options.localOnly === true) {
+          return {
+            text: cleanTranscriptLocally(input.transcript, {
+              customWords: input.options.speechCustomWords,
+              correctionWord: input.options.speechCorrectionWord,
+            }),
+          };
         }
         // Providers run in a working directory; cleanup must not read a checkout.
         const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-voice-cleanup-" });
-        const generated = yield* textGeneration
-          .generateTranscriptionPostProcessing({
-            cwd,
-            prompt: buildTranscriptionPostProcessingPrompt(
-              instructions,
-              input.transcript,
-              input.draft,
-              input.options.speechCorrectionWord,
-            ),
-            modelSelection: resolveSpeechPostProcessingModelSelection(settings, providers),
-          })
-          .pipe(Effect.orElseSucceed(() => ({ transcription: localFallback() })));
+        const generated = yield* textGeneration.generateTranscriptionPostProcessing({
+          cwd,
+          prompt: buildTranscriptionPostProcessingPrompt(
+            instructions,
+            input.transcript,
+            input.draft,
+            input.options.speechCorrectionWord,
+          ),
+          modelSelection: resolveSpeechPostProcessingModelSelection(settings, providers),
+        });
         const text = generated.transcription.trim();
         return {
           text:

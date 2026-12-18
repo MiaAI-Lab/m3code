@@ -79,3 +79,81 @@ it.effect("cleanup pinned to a provider that cannot generate text uses the text 
     );
   }),
 );
+
+it.effect(
+  "localOnly cleanup never invokes cloud text generation even when a model is configured",
+  () =>
+    Effect.gen(function* () {
+      const called = yield* Ref.make(false);
+      const layer = SpeechPostProcessing.layer.pipe(
+        Layer.provide(
+          Layer.succeed(TextGeneration.TextGeneration, {
+            generateTranscriptionPostProcessing: () =>
+              Ref.set(called, true).pipe(Effect.as({ transcription: "cloud output" })),
+          } as unknown as TextGeneration.TextGeneration["Service"]),
+        ),
+        Layer.provide(
+          Layer.succeed(ProviderRegistry.ProviderRegistry, {
+            getProviders: Effect.succeed([]),
+          } as unknown as ProviderRegistry.ProviderRegistry["Service"]),
+        ),
+        Layer.provide(
+          ServerSettings.layerTest({
+            textGenerationModelSelection: textGenerationSelection,
+          }),
+        ),
+        Layer.provide(NodeServices.layer),
+      );
+      const result = yield* Effect.gen(function* () {
+        const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
+        return yield* postProcessing.process({
+          options: {
+            speechCustomWords: [],
+            speechPostProcessingPrompt: { mode: "default", customInstructions: "" },
+            localOnly: true,
+          },
+          transcript: "i dont see package.json in the repo",
+          draft: { text: "", selection: { start: 0, end: 0 } },
+        });
+      }).pipe(Effect.provide(layer));
+      assert.strictEqual(yield* Ref.get(called), false);
+      assert.strictEqual(result.text, "I don't see package.json in the repo.");
+    }),
+);
+
+it.effect("surfaces provider cleanup errors instead of silently substituting local cleanup", () =>
+  Effect.gen(function* () {
+    const layer = SpeechPostProcessing.layer.pipe(
+      Layer.provide(
+        Layer.succeed(TextGeneration.TextGeneration, {
+          generateTranscriptionPostProcessing: () => Effect.fail(new Error("provider down")),
+        } as unknown as TextGeneration.TextGeneration["Service"]),
+      ),
+      Layer.provide(
+        Layer.succeed(ProviderRegistry.ProviderRegistry, {
+          getProviders: Effect.succeed([]),
+        } as unknown as ProviderRegistry.ProviderRegistry["Service"]),
+      ),
+      Layer.provide(
+        ServerSettings.layerTest({
+          textGenerationModelSelection: textGenerationSelection,
+        }),
+      ),
+      Layer.provide(NodeServices.layer),
+    );
+    const outcome = yield* Effect.gen(function* () {
+      const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
+      return yield* postProcessing
+        .process({
+          options: {
+            speechCustomWords: [],
+            speechPostProcessingPrompt: { mode: "default", customInstructions: "" },
+          },
+          transcript: "hello world test",
+          draft: { text: "", selection: { start: 0, end: 0 } },
+        })
+        .pipe(Effect.result);
+    }).pipe(Effect.provide(layer));
+    assert.strictEqual(outcome._tag, "Failure");
+  }),
+);

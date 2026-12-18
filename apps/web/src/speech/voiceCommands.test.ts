@@ -30,19 +30,20 @@ const MODELS: readonly VoiceModelCandidate[] = [
 ];
 
 describe("parseVoiceCommand", () => {
-  it("recognizes stop and clear commands", () => {
+  it("recognizes explicit multi-word stop and clear commands", () => {
     expect(parseVoiceCommand("Stop generating.", MODELS)).toEqual({ kind: "stop" });
     expect(parseVoiceCommand("cancel turn", MODELS)).toEqual({ kind: "stop" });
+    expect(parseVoiceCommand("interrupt turn", MODELS)).toEqual({ kind: "stop" });
     expect(parseVoiceCommand("Clear draft!", MODELS)).toEqual({ kind: "clear" });
   });
 
-  it("recognizes standalone and trailing send commands", () => {
+  it("recognizes explicit standalone and trailing send commands", () => {
     expect(parseVoiceCommand("send it.", MODELS)).toEqual({ kind: "send", text: "" });
     expect(parseVoiceCommand("Fix the failing unit test, send it.", MODELS)).toEqual({
       kind: "send",
       text: "Fix the failing unit test",
     });
-    expect(parseVoiceCommand("Explain this diff, over", MODELS)).toEqual({
+    expect(parseVoiceCommand("Explain this diff, submit prompt", MODELS)).toEqual({
       kind: "send",
       text: "Explain this diff",
     });
@@ -71,12 +72,23 @@ describe("parseVoiceCommand", () => {
     );
   });
 
-  it("leaves normal dictation untouched", () => {
+  it("leaves normal dictation and bare words untouched", () => {
     expect(parseVoiceCommand("Refactor the sidebar to use flexbox", MODELS)).toEqual({
       kind: "none",
     });
     expect(parseVoiceCommand("Switch to the settings tab when ready", MODELS)).toEqual({
       kind: "none",
     });
+    expect(parseVoiceCommand("Move the button over", MODELS)).toEqual({
+      kind: "none",
+    });
+    expect(parseVoiceCommand("Explain this diff, over", MODELS)).toEqual({
+      kind: "none",
+    });
+    expect(parseVoiceCommand("stop", MODELS)).toEqual({ kind: "none" });
+    expect(parseVoiceCommand("clear", MODELS)).toEqual({ kind: "none" });
+    expect(parseVoiceCommand("send", MODELS)).toEqual({ kind: "none" });
+    expect(parseVoiceCommand("submit", MODELS)).toEqual({ kind: "none" });
+    expect(parseVoiceCommand("interrupt", MODELS)).toEqual({ kind: "none" });
   });
 });

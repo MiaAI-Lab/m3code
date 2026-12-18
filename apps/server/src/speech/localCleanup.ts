@@ -86,10 +86,88 @@ function applySpokenCorrections(text: string, customCue?: string): string {
   return text.replace(pattern, "$2");
 }
 
+const DEFAULT_LOCAL_CLEANUP_TIMEOUT_MS = 20_000;
+const MAX_LOCAL_CLEANUP_RESPONSE_BYTES = 1 * 1024 * 1024;
+
+// Protect backtick code spans, URLs, file paths, dotted identifiers/versions, host:port, and :: scopes.
+const PROTECTED_TOKEN_PATTERN =
+  /`[^`]+`|https?:\/\/[^\s)]+|(?:[A-Za-z0-9_~@-]*\/[A-Za-z0-9_./:@+-]+|[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+(?::\d+)?|[A-Za-z0-9._-]+::[A-Za-z0-9._:-]+|[A-Za-z0-9._-]+:\d+(?:\/[^\s]*)?)/g;
+
+function protectTechnicalTokens(text: string): {
+  readonly masked: string;
+  readonly tokens: ReadonlyArray<string>;
+} {
+  const tokens: string[] = [];
+  const masked = text.replace(PROTECTED_TOKEN_PATTERN, (match) => {
+    let token = match;
+    let trailing = "";
+    if (/^https?:\/\//i.test(token)) {
+      const punct = token.match(/[.,;:!?]+$/);
+      if (punct) {
+        trailing = punct[0];
+        token = token.slice(0, -trailing.length);
+      }
+    }
+    const index = tokens.length;
+    tokens.push(token);
+    return `\uE000P${index}\uE001${trailing}`;
+  });
+  return { masked, tokens };
+}
+
+function restoreTechnicalTokens(text: string, tokens: ReadonlyArray<string>): string {
+  return text.replace(/\uE000P(\d+)\uE001/g, (_, rawIndex: string) => {
+    const idx = Number(rawIndex);
+    return tokens[idx] ?? "";
+  });
+}
+
+async function readBoundedResponseText(response: Response, maxBytes: number): Promise<string> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new Error(`Local cleanup response exceeded ${maxBytes} bytes.`);
+    }
+  }
+  if (!response.body) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      throw new Error(`Local cleanup response exceeded ${maxBytes} bytes.`);
+    }
+    return text;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error(`Local cleanup response exceeded ${maxBytes} bytes.`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(combined);
+}
+
 /**
  * Deterministic, zero-API-call Phase 2 transcript cleaner.
  * Fixes capitalization, punctuation spacing, common contractions, word stutters,
- * spoken self-corrections, and custom dictionary spellings locally.
+ * spoken self-corrections, and custom dictionary spellings locally while preserving
+ * URLs, filenames, paths, and code identifiers.
  */
 export function cleanTranscriptLocally(
   rawTranscript: string,
@@ -101,7 +179,8 @@ export function cleanTranscriptLocally(
   let text = rawTranscript.replace(/\s+/g, " ").trim();
   if (!text) return "";
 
-  text = applySpokenCorrections(text, options.correctionWord);
+  const { masked, tokens } = protectTechnicalTokens(text);
+  text = applySpokenCorrections(masked, options.correctionWord);
 
   // Collapse accidental immediate word stutters ("the the" -> "the").
   text = text.replace(/\b([a-z]{1,12})\s+\1\b/gi, "$1");
@@ -112,10 +191,10 @@ export function cleanTranscriptLocally(
   }
   text = text.replace(/\bi\b/g, "I");
 
-  // Normalize spacing around punctuation.
+  // Normalize spacing around punctuation without splitting dotted/colon technical tokens.
   text = text
     .replace(/\s+([,.;:!?])/g, "$1")
-    .replace(/([,.;:!?])(?=[A-Za-z0-9])/g, "$1 ")
+    .replace(/([,;!?])(?=[A-Za-z0-9])/g, "$1 ")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -123,6 +202,8 @@ export function cleanTranscriptLocally(
   text = text.replace(/(^|[.!?]\s+)([a-z])/g, (_, prefix: string, letter: string) => {
     return `${prefix}${letter.toUpperCase()}`;
   });
+
+  text = restoreTechnicalTokens(text, tokens);
 
   // Add terminal punctuation for multi-word utterances if none is present.
   const wordCount = text.split(/\s+/).filter(Boolean).length;
@@ -143,7 +224,10 @@ export async function cleanTranscriptWithLocalEndpoint(
   instructions: string,
   customWords: SpeechCustomWords,
   signal?: AbortSignal,
+  options?: { readonly timeoutMs?: number; readonly maxResponseBytes?: number },
 ): Promise<string> {
+  const timeoutSignal = AbortSignal.timeout(options?.timeoutMs ?? DEFAULT_LOCAL_CLEANUP_TIMEOUT_MS);
+  const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
   const response = await fetch(config.url, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -156,12 +240,16 @@ export async function cleanTranscriptWithLocalEndpoint(
         { role: "user", content: transcript },
       ],
     }),
-    ...(signal ? { signal } : {}),
+    signal: requestSignal,
   });
   if (!response.ok) {
     throw new Error(`Local cleanup endpoint returned HTTP ${response.status}.`);
   }
-  const body = (await response.json()) as {
+  const rawBody = await readBoundedResponseText(
+    response,
+    options?.maxResponseBytes ?? MAX_LOCAL_CLEANUP_RESPONSE_BYTES,
+  );
+  const body = JSON.parse(rawBody) as {
     choices?: ReadonlyArray<{ message?: { content?: unknown } }>;
   };
   const content = body.choices?.[0]?.message?.content;

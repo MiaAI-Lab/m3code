@@ -31,10 +31,12 @@ describe("localEndpoint", () => {
     expect(view.getInt16(48, true)).toBe(-32768);
   });
 
-  it("posts WAV multipart form data and reads JSON text", async () => {
+  it("posts WAV multipart form data with timeout and enforces response size cap", async () => {
     let capturedForm: FormData | null = null;
+    let sawSignal = false;
     using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
       capturedForm = init?.body as FormData;
+      sawSignal = init?.signal instanceof AbortSignal;
       return new Response(JSON.stringify({ text: "hello from local whisper" }), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -53,10 +55,27 @@ describe("localEndpoint", () => {
       },
     );
 
+    expect(sawSignal).toBe(true);
     expect(text).toBe("hello from local whisper");
     expect(capturedForm?.get("model")).toBe("large-v3-turbo");
     expect(capturedForm?.get("language")).toBe("en");
     expect(capturedForm?.get("prompt")).toBe("M3 Code");
     expect(capturedForm?.get("file")).toBeInstanceOf(Blob);
+
+    await expect(
+      transcribeWithLocalEndpoint(
+        { url: "http://127.0.0.1:8178/inference", model: "large-v3-turbo" },
+        new Float32Array([0.1, -0.1]),
+        {
+          speechLanguage: "en",
+          speechTranslateToEnglish: false,
+          speechCustomWords: [],
+          speechRemoveFillerWords: true,
+          speechSilenceFiltering: true,
+        },
+        undefined,
+        { maxResponseBytes: 8 },
+      ),
+    ).rejects.toThrow(/exceeded 8 bytes/);
   });
 });

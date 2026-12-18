@@ -146,9 +146,12 @@ export class VoiceInputSession {
         if (!context) throw new Error(m(msg("Voice input has no draft to record into.")));
         const settings = context.clientSettings;
         const cleanupGrant = context.cleanup ? readCleanupGrant() : null;
-        const localTwoPhase =
-          context.cleanup && !key.cloudProvider && settings.speechLocalTwoPhaseCleanup;
-        const cleanupEnabled = cleanupGrant !== null || localTwoPhase;
+        const localOnlyCleanup =
+          cleanupGrant === null &&
+          context.cleanup &&
+          !key.cloudProvider &&
+          settings.speechLocalTwoPhaseCleanup;
+        const cleanupEnabled = cleanupGrant !== null || localOnlyCleanup;
         const cue = cleanupEnabled && context.cleanupPrepared ? settings.speechCorrectionWord : "";
         const { speechCustomWords, speechHints } = resolveSpeechVocabulary({
           personal: settings.speechCustomWords,
@@ -157,13 +160,14 @@ export class VoiceInputSession {
         });
         recordingPreferences = {
           cleanupGrant,
-          localTwoPhase,
+          localTwoPhase: localOnlyCleanup,
           cleanupPrepared: context.cleanupPrepared,
           cleanup: cleanupEnabled
             ? {
                 speechCustomWords,
                 speechPostProcessingPrompt: settings.speechPostProcessingPrompt,
                 ...(cue.trim() ? { speechCorrectionWord: cue } : {}),
+                ...(localOnlyCleanup ? { localOnly: true } : {}),
               }
             : null,
         };
@@ -201,7 +205,8 @@ export class VoiceInputSession {
     ) => {
       const preferences = recordingPreferences;
       const grantStillValid =
-        preferences?.localTwoPhase || preferences?.cleanupGrant === readCleanupGrant();
+        preferences?.cleanup?.localOnly === true ||
+        (preferences?.cleanupGrant !== null && preferences?.cleanupGrant === readCleanupGrant());
       if (
         !preferences?.cleanup ||
         !hasAudioConsent() ||
@@ -221,7 +226,9 @@ export class VoiceInputSession {
           preferences.cleanup,
           () =>
             hasAudioConsent() &&
-            (preferences.localTwoPhase || preferences.cleanupGrant === readCleanupGrant()),
+            (preferences.cleanup?.localOnly === true ||
+              (preferences.cleanupGrant !== null &&
+                preferences.cleanupGrant === readCleanupGrant())),
         ),
         options,
       ).then((result) => result.text);

@@ -314,6 +314,8 @@ export const SpeechPostProcessingOptions = Schema.Struct({
   speechCustomWords: SpeechCustomWords,
   speechPostProcessingPrompt: SpeechPostProcessingPromptSettings,
   speechCorrectionWord: Schema.optionalKey(SpeechCorrectionCue),
+  /** When true, run cleanup strictly locally and never send transcripts to a cloud provider model. */
+  localOnly: Schema.optionalKey(Schema.Boolean),
 });
 export type SpeechPostProcessingOptions = typeof SpeechPostProcessingOptions.Type;
 

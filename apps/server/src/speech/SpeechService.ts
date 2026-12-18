@@ -828,11 +828,24 @@ const make = Effect.gen(function* () {
             totalSamples += pcm.length;
             totalBytes += bytes.byteLength;
             revision += 1;
-            // Phase 1 live preview: refresh interim text roughly every 1.5s of new audio.
-            if (!previewInFlight && totalSamples - lastPreviewSamples >= 24_000) {
+            // Phase 1 live preview: send a bounded trailing window (at most 10s, every 3s,
+            // and stop interim preview uploads past 30s so long recordings do not repeatedly
+            // re-encode and re-upload the entire buffer before finish()).
+            const LOCAL_PREVIEW_CADENCE_SAMPLES = 48_000; // 3s at 16 kHz
+            const LOCAL_PREVIEW_WINDOW_SAMPLES = 160_000; // 10s at 16 kHz
+            const LOCAL_PREVIEW_MAX_TOTAL_SAMPLES = 480_000; // 30s at 16 kHz
+            if (
+              !previewInFlight &&
+              totalSamples <= LOCAL_PREVIEW_MAX_TOTAL_SAMPLES &&
+              totalSamples - lastPreviewSamples >= LOCAL_PREVIEW_CADENCE_SAMPLES
+            ) {
               previewInFlight = true;
               lastPreviewSamples = totalSamples;
-              const snapshot = combineChunks();
+              const combined = combineChunks();
+              const snapshot =
+                combined.length > LOCAL_PREVIEW_WINDOW_SAMPLES
+                  ? combined.subarray(combined.length - LOCAL_PREVIEW_WINDOW_SAMPLES)
+                  : combined;
               void transcribeWithLocalEndpoint(localEndpoint, snapshot, options, signal)
                 .then((raw) => {
                   if (closed || signal.aborted) return;
