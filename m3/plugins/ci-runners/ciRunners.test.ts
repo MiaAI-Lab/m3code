@@ -239,7 +239,10 @@ describe("m3/plugins/ci-runners", () => {
     assert.isString(dockerPlan.runnerToken);
     assert.isAtLeast(dockerPlan.runnerToken!.length, 64);
     assert.include(dockerPlan.dockerComposeYaml, `M3_RUNNER_TOKEN: "${dockerPlan.runnerToken}"`);
-    assert.include(dockerPlan.systemdUnit, `Environment="M3_RUNNER_TOKEN=${dockerPlan.runnerToken}"`);
+    assert.include(
+      dockerPlan.systemdUnit,
+      `Environment="M3_RUNNER_TOKEN=${dockerPlan.runnerToken}"`,
+    );
     assert.include(dockerPlan.dockerRunArgv, `M3_RUNNER_TOKEN=${dockerPlan.runnerToken}`);
     assert.include(M3_RUNNER_AGENT_SCRIPT, "/health");
 
