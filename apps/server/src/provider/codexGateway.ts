@@ -98,6 +98,27 @@ export function codexGatewayLaunch(
   };
 }
 
+/**
+ * Redirect Codex model requests through the masking gateway. Managed Codex keeps its token-sharing
+ * provider and auth command, with the OpenAI URLs swapped; unmanaged Codex gets a provider that
+ * forwards its own ChatGPT login bearer to the gateway.
+ */
+export const codexMaskingLaunchArgs = (existingLaunchArgs: string, baseUrl: string): string => {
+  if (existingLaunchArgs.includes("openai_token_sharing")) {
+    return existingLaunchArgs
+      .replaceAll("https://api.openai.com/v1/models", `${baseUrl}/models`)
+      .replaceAll("https://api.openai.com/v1", baseUrl);
+  }
+  const provider = `model_providers.t3-mask={name="T3 Masked",base_url=${tomlString(baseUrl)},wire_api="responses",requires_openai_auth=true}`;
+  return [
+    existingLaunchArgs,
+    `-c ${JSON.stringify(provider)}`,
+    `-c ${JSON.stringify('model_provider="t3-mask"')}`,
+  ]
+    .filter((value) => value.trim().length > 0)
+    .join(" ");
+};
+
 export interface CodexGatewaySource {
   /** Undefined when the instance is not linked to an inference server. */
   readonly resolution: Effect.Effect<InferenceGateway.ManagedServerResolution | undefined>;

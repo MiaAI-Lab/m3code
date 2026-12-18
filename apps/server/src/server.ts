@@ -143,6 +143,7 @@ import * as LocalEngineManager from "./inference/LocalEngineManager.ts";
 import * as InferenceImageChecks from "./inference/InferenceImageChecks.ts";
 import * as InferenceImageVerdicts from "./inference/InferenceImageVerdicts.ts";
 import * as InferenceStops from "./inference/InferenceStops.ts";
+import * as SensitiveMasking from "./privacy/SensitiveValueMasking.ts";
 import * as InferenceServerRegistry from "./inference/InferenceServerRegistry.ts";
 import * as InferenceRequests from "./persistence/InferenceRequests.ts";
 import * as ProjectFaviconResolver from "./project/ProjectFaviconResolver.ts";
@@ -881,6 +882,7 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
       ResetCreditCoordinator.layer,
       ProviderLatestVersions.layer,
       McpProviderSessions.layer,
+      SensitiveMasking.layer,
     ),
   ),
   Layer.provideMerge(

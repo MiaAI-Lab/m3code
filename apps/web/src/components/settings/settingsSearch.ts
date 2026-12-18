@@ -22,6 +22,7 @@ export type SettingsPath =
   | "/settings/general"
   | "/settings/diagnostics"
   | "/settings/voice"
+  | "/settings/privacy"
   | "/settings/appearance"
   | "/settings/chat"
   | "/settings/diffs"
@@ -119,6 +120,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
   "/settings/voice": msg("Voice"),
+  "/settings/privacy": msg("Privacy"),
   "/settings/archived": msg("Archive"),
 };
 
@@ -149,6 +151,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/diffs",
       "/settings/keybindings",
       "/settings/voice",
+      "/settings/privacy",
       "/settings/snap-shot",
     ],
   },
@@ -978,7 +981,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "text-generation-fallback",
-    title: "Text generation fallback",
+    title: msg("Text generation fallback"),
     to: "/settings/threads",
     scope: "environment",
     searchTerms: ["local models only cloud privacy background writing titles commit messages"],
@@ -1022,6 +1025,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/about",
     primaryEnvironmentOnly: true,
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
+  },
+  {
+    id: "privacy-provider-masking",
+    title: msg("Mask provider requests"),
+    to: "/settings/privacy",
+    searchTerms: [
+      msg("privacy sensitive values ip mac hostname email api key masking gateway claude codex"),
+    ],
   },
   {
     id: "privacy-policy",
@@ -1105,7 +1116,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "inference-servers",
-    title: "Inference servers",
+    title: msg("Inference servers"),
     to: "/settings/inference",
     searchTerms: [
       "local models self-hosted model server gpu ollama lm studio llama.cpp vllm sglang openai compatible base url api key context window concurrency load queue",

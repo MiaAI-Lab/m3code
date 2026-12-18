@@ -135,8 +135,12 @@ import { codexAppServerArgs, resolveCodexLaunchArgs } from "../../provider/codex
 import {
   type CodexGatewayLaunch,
   type CodexGatewaySource,
+  codexMaskingLaunchArgs,
   makeCodexGatewaySource,
 } from "../../provider/codexGateway.ts";
+import * as SensitiveMasking from "../../privacy/SensitiveValueMasking.ts";
+import * as ServerSettings from "../../serverSettings.ts";
+import { resolveLocalOrigin } from "../../startupAccess.ts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
@@ -2077,6 +2081,10 @@ export const createCodexAdapterV2 = Effect.fn("CodexAdapterV2.createCodexAdapter
   } = {},
 ) {
   const clientFactory = yield* CodexAppServerClientFactory;
+  const masking = yield* Effect.serviceOption(SensitiveMasking.SensitiveMasking);
+  const maskingKnownValues = environment.flatMap((variable) =>
+    variable.sensitive && typeof variable.value === "string" ? [variable.value] : [],
+  );
   const continuationRequests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
   const digest = yield* Digest.Digest;
   const fileSystem = yield* FileSystem.FileSystem;
@@ -2130,6 +2138,13 @@ export const createCodexAdapterV2 = Effect.fn("CodexAdapterV2.createCodexAdapter
     ),
     linkedToInferenceServer: inferenceServerId !== undefined,
     watchCommandStops: portDiscovery.watchAgentCommandStops,
+    ...(Option.isSome(masking)
+      ? {
+          masking: masking.value,
+          maskingKnownValues,
+          maskingOrigin: resolveLocalOrigin(serverConfig.host, serverConfig.port),
+        }
+      : {}),
     ...hooks,
   });
 });
@@ -2161,12 +2176,16 @@ export interface CodexAdapterV2Options {
   };
   /** Omitting this reports a command the user stopped as one that finished by itself. */
   readonly watchCommandStops?: PortScanner.PortDiscovery["Service"]["watchAgentCommandStops"];
+  readonly masking?: SensitiveMasking.SensitiveMaskingShape;
+  readonly maskingKnownValues?: ReadonlyArray<string>;
+  readonly maskingOrigin?: string;
 }
 
 export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
   adapterOptions: CodexAdapterV2Options,
 ) {
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   const readMcpSession = (threadId: ThreadId | null) =>
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
@@ -2214,12 +2233,51 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             cause: new Error(refusal),
           });
         }
+        const maskingService = adapterOptions.masking;
+        const maskingOrigin = adapterOptions.maskingOrigin;
+        const maskingLaunch =
+          gateway !== undefined ||
+          input.threadId === null ||
+          maskingService === undefined ||
+          maskingOrigin === undefined ||
+          Option.isNone(serverSettings)
+            ? undefined
+            : yield* Effect.gen(function* () {
+                const settings = yield* serverSettings.value.getSettings.pipe(Effect.option);
+                if (Option.isNone(settings) || !settings.value.privacyMaskingEnabled) {
+                  return undefined;
+                }
+                const issued = yield* maskingService
+                  .issue({
+                    threadId: input.threadId!,
+                    provider: "openai",
+                    upstreamOrigin: "https://api.openai.com",
+                    origin: maskingOrigin,
+                    knownValues: [
+                      ...(settings.value.privacyMaskedValues ?? []),
+                      ...(adapterOptions.maskingKnownValues ?? []),
+                    ],
+                  })
+                  .pipe(Effect.option);
+                return Option.isNone(issued) ? undefined : issued.value;
+              });
+        const baseSettings = resolvedRuntime?.config ?? adapterOptions.settings;
+        const openSettings =
+          maskingLaunch === undefined
+            ? baseSettings
+            : {
+                ...baseSettings,
+                launchArgs: codexMaskingLaunchArgs(
+                  baseSettings.launchArgs ?? "",
+                  maskingLaunch.baseUrl,
+                ),
+              };
         const client = yield* clientFactory.open({
           instanceId: adapterOptions.instanceId,
           threadId: input.threadId,
           providerSessionId: input.providerSessionId,
           runtimePolicy: input.runtimePolicy,
-          settings: resolvedRuntime?.config ?? adapterOptions.settings,
+          settings: openSettings,
           environment: resolvedRuntime?.environment ?? adapterOptions.environment,
           gateway,
         });

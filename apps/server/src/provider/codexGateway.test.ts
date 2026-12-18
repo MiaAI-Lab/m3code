@@ -11,6 +11,7 @@ import { expect } from "vite-plus/test";
 import {
   CODEX_GATEWAY_TOKEN_ENV,
   codexGatewayLaunch,
+  codexMaskingLaunchArgs,
   codexModelCatalog,
   makeCodexGatewaySource,
   codexWithoutGatewayRefusal,
@@ -189,4 +190,24 @@ it("lets Codex use its own login without the gateway only once the server is dis
   );
   // Managed but without a launch: a missing credential must not fall back to the cloud either.
   expect(codexWithoutGatewayRefusal({ managed: true, server })).toMatch(/does not use the cloud/);
+});
+
+it("rewrites managed Codex provider URLs and adds a masked provider to unmanaged Codex", () => {
+  const managed = `-c ${JSON.stringify(
+    'model_provider="openai_token_sharing"',
+  )} -c ${JSON.stringify(
+    'model_providers.openai_token_sharing={name="OpenAI Token Sharing",base_url="https://api.openai.com/v1",model_catalog_url="https://api.openai.com/v1/models",wire_api="responses",requires_openai_auth=false,supports_websockets=false,auth={command="/bin/node",args=[],timeout_ms=1000,refresh_interval_ms=0}}',
+  )}`;
+  const baseUrl = "http://127.0.0.1:3773/inference/mask/tok/openai/v1";
+  const rewritten = codexMaskingLaunchArgs(managed, baseUrl);
+  expect(rewritten).toContain(baseUrl);
+  expect(rewritten).toContain(`${baseUrl}/models`);
+  expect(rewritten).not.toContain("api.openai.com");
+  expect(rewritten).toContain("requires_openai_auth=false");
+  expect(rewritten).toContain("openai_token_sharing");
+
+  const unmanaged = codexMaskingLaunchArgs("", baseUrl);
+  expect(unmanaged).toContain("requires_openai_auth=true");
+  expect(unmanaged).toContain(baseUrl);
+  expect(unmanaged).toContain('model_provider=\\"t3-mask\\"');
 });

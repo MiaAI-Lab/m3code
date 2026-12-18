@@ -192,6 +192,8 @@ import * as ServerConfig from "../../config.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as ServerSettings from "../../serverSettings.ts";
+import * as SensitiveMasking from "../../privacy/SensitiveValueMasking.ts";
+import { resolveLocalOrigin } from "../../startupAccess.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
@@ -5997,6 +5999,9 @@ export interface ClaudeAdapterV2Options {
     ) => Effect.Effect<void>;
   };
   readonly installationGate?: ProviderInstallationGate.ProviderInstallationGate["Service"];
+  readonly masking?: SensitiveMasking.SensitiveMaskingShape;
+  readonly maskingKnownValues?: ReadonlyArray<string>;
+  readonly maskingOrigin?: string;
 }
 
 export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
@@ -13697,6 +13702,43 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             turnInput.nativeThreadHasTurns ?? turnInput.providerTurnOrdinal > 1;
           const shouldResume =
             resumeSessionAt !== undefined || openedWithResume || hasPersistedProviderTurn;
+          const baseQueryEnvironment = claudeQueryEnvironment(
+            adapterOptions.environment,
+            turnInput.appThread,
+            turnInput.appThread.lineage.relationshipToParent === "subagent"
+              ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
+              : undefined,
+            shouldResume,
+          );
+          const queryEnvironment = yield* Effect.gen(function* () {
+            if (
+              adapterOptions.masking === undefined ||
+              adapterOptions.maskingOrigin === undefined ||
+              Option.isNone(serverSettings)
+            ) {
+              return baseQueryEnvironment;
+            }
+            const settings = yield* serverSettings.value.getSettings.pipe(Effect.option);
+            if (Option.isNone(settings) || !settings.value.privacyMaskingEnabled) {
+              return baseQueryEnvironment;
+            }
+            const issued = yield* adapterOptions.masking
+              .issue({
+                threadId: turnInput.threadId,
+                provider: "anthropic",
+                upstreamOrigin:
+                  baseQueryEnvironment.ANTHROPIC_BASE_URL?.trim() || "https://api.anthropic.com",
+                origin: adapterOptions.maskingOrigin,
+                knownValues: [
+                  ...(settings.value.privacyMaskedValues ?? []),
+                  ...(adapterOptions.maskingKnownValues ?? []),
+                ],
+              })
+              .pipe(Effect.option);
+            return Option.isNone(issued)
+              ? baseQueryEnvironment
+              : { ...baseQueryEnvironment, ANTHROPIC_BASE_URL: issued.value.baseUrl };
+          });
           const queryOptions = makeClaudeQueryOptions({
             modelSelection: turnInput.modelSelection,
             modelCatalog: catalog,
@@ -13716,14 +13758,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ...(launchArgSettings === undefined
               ? {}
               : { sdkSettings: claudeSdkLaunchArgSettings(launchArgSettings) }),
-            environment: claudeQueryEnvironment(
-              adapterOptions.environment,
-              turnInput.appThread,
-              turnInput.appThread.lineage.relationshipToParent === "subagent"
-                ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
-                : undefined,
-              shouldResume,
-            ),
+            environment: queryEnvironment,
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
             ...(mcpOverrides.allowedTools === undefined
               ? {}
@@ -15576,6 +15611,10 @@ export const createClaudeAdapterV2 = Effect.fn("ClaudeAdapterV2Driver.create")(
     const serverConfig = yield* ServerConfig.ServerConfig;
     const continuationRequests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
     const installationGate = yield* ProviderInstallationGate.ProviderInstallationGate;
+    const masking = yield* Effect.serviceOption(SensitiveMasking.SensitiveMasking);
+    const maskingKnownValues = environment.flatMap((variable) =>
+      variable.sensitive && typeof variable.value === "string" ? [variable.value] : [],
+    );
     const baseEnvironment = yield* mergeClaudeProcessEnvironment(
       config,
       environment,
@@ -15600,6 +15639,13 @@ export const createClaudeAdapterV2 = Effect.fn("ClaudeAdapterV2Driver.create")(
       queryRunner,
       continuationRequests,
       installationGate,
+      ...(Option.isSome(masking)
+        ? {
+            masking: masking.value,
+            maskingKnownValues,
+            maskingOrigin: resolveLocalOrigin(serverConfig.host, serverConfig.port),
+          }
+        : {}),
       ...hooks,
     });
   },

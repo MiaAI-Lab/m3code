@@ -33,6 +33,7 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as InferenceRequests from "../persistence/InferenceRequests.ts";
 import * as InferenceDiagnostics from "./InferenceDiagnostics.ts";
 import { requireSettingsSecret } from "../secrets/settingsSecretValue.ts";
+import * as SensitiveMasking from "../privacy/SensitiveValueMasking.ts";
 import * as InferenceAdmission from "./InferenceAdmission.ts";
 import * as InferenceRouting from "./InferenceRouting.ts";
 import * as InferenceStops from "./InferenceStops.ts";
@@ -76,6 +77,30 @@ const DROPPED_RESPONSE_HEADERS = new Set([
   "keep-alive",
   "set-cookie",
 ]);
+const MASK_DROPPED_REQUEST_HEADERS = new Set([
+  "host",
+  "content-length",
+  "connection",
+  "transfer-encoding",
+  "accept-encoding",
+  "cookie",
+  "origin",
+  "referer",
+  "te",
+  "trailer",
+  "upgrade",
+  "priority",
+  "forwarded",
+  "x-real-ip",
+]);
+const maskProtocolForTail = (tail: string): InferenceApiProtocol | undefined =>
+  tail.endsWith("/messages")
+    ? "messages"
+    : tail.endsWith("/responses")
+      ? "responses"
+      : tail.endsWith("/chat/completions")
+        ? "chat-completions"
+        : undefined;
 
 /**
  * OpenCode 2 sends its session id on every model request. Read only on an instance credential,
@@ -260,6 +285,7 @@ const make = Effect.gen(function* () {
   const routing = yield* InferenceRouting.InferenceRouting;
   const stops = yield* InferenceStops.InferenceStops;
   const threads = yield* Effect.serviceOption(ThreadManagementService.ThreadManagementService);
+  const masking = yield* Effect.serviceOption(SensitiveMasking.SensitiveMasking);
   // Redirects are refused, not followed, so the upstream key never reaches another origin.
   const client = (yield* HttpClient.HttpClient).pipe(
     HttpClient.transformResponse(
@@ -349,11 +375,120 @@ const make = Effect.gen(function* () {
     return kept;
   };
 
+  const handleMasked = Effect.fn("InferenceGateway.handleMasked")(function* (
+    request: HttpServerRequest.HttpServerRequest,
+    token: string,
+    provider: SensitiveMasking.MaskingProvider,
+    tail: string,
+    search: string,
+  ) {
+    if (Option.isNone(masking)) {
+      return errorResponse(404, "not_found", "The privacy masking gateway is not available.");
+    }
+    const session = yield* masking.value.resolve(token);
+    if (session === undefined || session.provider !== provider) {
+      return errorResponse(401, "authentication_error", "Missing or unknown masking credential.");
+    }
+    if (request.method !== "POST" && request.method !== "GET") {
+      return errorResponse(405, "method_not_allowed", "Method not allowed.");
+    }
+    let body: Uint8Array | undefined;
+    if (request.method === "POST") {
+      const raw = yield* readBounded(request).pipe(Effect.result);
+      if (raw._tag === "Failure") {
+        return raw.failure === "too_large"
+          ? errorResponse(413, "request_too_large", "The request body is too large.")
+          : errorResponse(400, "invalid_request_error", "Could not read the request body.");
+      }
+      body = masking.value.maskJson(session, raw.success);
+    }
+    const headers: Record<string, string> = {};
+    for (const [name, value] of Object.entries(request.headers)) {
+      const lower = name.toLowerCase();
+      if (value === undefined || MASK_DROPPED_REQUEST_HEADERS.has(lower)) continue;
+      if (
+        lower.startsWith("sec-") ||
+        lower.startsWith("proxy-") ||
+        lower.startsWith("x-forwarded-")
+      ) {
+        continue;
+      }
+      headers[lower] = Array.isArray(value) ? value.join(", ") : String(value);
+    }
+    const upstreamUrl = `${session.upstreamOrigin}${tail}${search}`;
+    const lifetime = yield* Scope.make();
+    const attempt = yield* Scope.fork(lifetime);
+    let httpRequest = HttpClientRequest.make(request.method)(upstreamUrl).pipe(
+      HttpClientRequest.setHeaders(headers),
+    );
+    if (body !== undefined) {
+      httpRequest = httpRequest.pipe(
+        HttpClientRequest.bodyUint8Array(body, headers["content-type"] ?? "application/json"),
+      );
+    }
+    const answered = yield* HttpClient.withScope(client)
+      .execute(httpRequest)
+      .pipe(Scope.provide(attempt), Effect.result);
+    if (answered._tag === "Failure") {
+      yield* Scope.close(lifetime, Exit.void);
+      return errorResponse(502, "upstream_error", "Could not reach the provider.");
+    }
+    const upstream = answered.success;
+    if (upstream.status >= 300 && upstream.status < 400) {
+      yield* Scope.close(lifetime, Exit.void);
+      return errorResponse(502, "upstream_error", "The provider answered with a redirect.");
+    }
+    const responseHeadersMasked = responseHeaders(upstream.headers);
+    const contentType = upstream.headers["content-type"] ?? "";
+    if (contentType.includes("text/event-stream")) {
+      const restored = yield* masking.value.restoreStream(
+        session,
+        maskProtocolForTail(tail),
+        upstream.stream,
+      );
+      const stream = restored.pipe(
+        Stream.onExit(() => Scope.close(lifetime, Exit.void).pipe(Effect.ignore)),
+      );
+      return HttpServerResponse.stream(stream, {
+        status: upstream.status,
+        headers: responseHeadersMasked,
+        contentType,
+      });
+    }
+    const buffered = yield* upstream.arrayBuffer.pipe(Scope.provide(attempt), Effect.result);
+    yield* Scope.close(lifetime, Exit.void);
+    if (buffered._tag === "Failure") {
+      return errorResponse(502, "upstream_error", "Could not read the provider's reply.");
+    }
+    const rawReply = new Uint8Array(buffered.success);
+    if (rawReply.length > 32 * 1024 * 1024) {
+      return errorResponse(502, "upstream_error", "The provider's reply is too large.");
+    }
+    return HttpServerResponse.uint8Array(masking.value.restoreBody(session, rawReply), {
+      status: upstream.status,
+      headers: responseHeadersMasked,
+      ...(upstream.headers["content-type"] === undefined
+        ? {}
+        : { contentType: upstream.headers["content-type"] }),
+    });
+  });
+
   const handle = Effect.fn("InferenceGateway.handle")(function* (
     request: HttpServerRequest.HttpServerRequest,
   ) {
     const receivedAt = yield* Clock.currentTimeMillis;
-    const path = new URL(request.url, "http://gateway").pathname;
+    const url = new URL(request.url, "http://gateway");
+    const path = url.pathname;
+    const maskMatch = /^\/inference\/mask\/([^/]+)\/(anthropic|openai)(\/.*)$/.exec(path);
+    if (maskMatch !== null) {
+      return yield* handleMasked(
+        request,
+        decodeURIComponent(maskMatch[1]!),
+        maskMatch[2] as SensitiveMasking.MaskingProvider,
+        maskMatch[3]!,
+        url.search,
+      );
+    }
     const match = /^\/inference\/([^/]+)\/v1\/(.+)$/.exec(path);
     if (match === null) return errorResponse(404, "not_found", "Unknown inference route.");
     const serverId = InferenceServerId.make(decodeURIComponent(match[1]!));

@@ -45,6 +45,8 @@ import * as InferenceGateway from "./InferenceGateway.ts";
 import * as InferenceStops from "./InferenceStops.ts";
 import * as InferenceRouting from "./InferenceRouting.ts";
 import * as InferenceServerRegistry from "./InferenceServerRegistry.ts";
+import * as SensitiveMasking from "../privacy/SensitiveValueMasking.ts";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 
 const thread = ThreadId.make("thread-1");
 const rtx = InferenceServerId.make("rtx");
@@ -162,6 +164,52 @@ const makeHarness = Effect.fnUntraced(function* (threads: Layer.Layer<never> = L
     ),
     HttpRouter.add(
       "POST",
+      "/masked-up/v1/messages",
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest;
+        const text = yield* request.text;
+        yield* Queue.offer(seen, {
+          url: request.url,
+          headers: request.headers,
+          body: text === "" ? undefined : JSON.parse(text),
+        });
+        const token = JSON.stringify(JSON.parse(text)).match(/M3M_[0-9A-F]{8}_IP_LAN_\d+/)![0];
+        const cut = Math.min(10, token.length - 1);
+        return HttpServerResponse.stream(
+          Stream.make(
+            encoder.encode(
+              `event: content_block_delta
+data: ${JSON.stringify({
+                type: "content_block_delta",
+                index: 0,
+                delta: { type: "text_delta", text: `host ${token.slice(0, cut)}` },
+              })}
+
+`,
+            ),
+            encoder.encode(
+              `event: content_block_delta
+data: ${JSON.stringify({
+                type: "content_block_delta",
+                index: 0,
+                delta: { type: "text_delta", text: `${token.slice(cut)} done` },
+              })}
+
+`,
+            ),
+            encoder.encode(
+              `event: content_block_stop
+data: ${JSON.stringify({ type: "content_block_stop", index: 0 })}
+
+`,
+            ),
+          ),
+          { contentType: "text/event-stream" },
+        );
+      }),
+    ),
+    HttpRouter.add(
+      "POST",
       "/redirect/v1/chat/completions",
       HttpServerResponse.empty({ status: 307, headers: { location: "/up/v1/chat/completions" } }),
     ),
@@ -218,6 +266,16 @@ const makeHarness = Effect.fnUntraced(function* (threads: Layer.Layer<never> = L
       // The test server's own client prefixes its origin; the gateway dials absolute URLs.
       Layer.provide(
         InferenceGateway.layer.pipe(Layer.provide([FetchHttpClient.layer, InferenceRouting.layer])),
+      ),
+      Layer.provideMerge(
+        SensitiveMasking.layer.pipe(
+          Layer.provide(
+            Layer.succeed(
+              SecureRandom.SecureRandom,
+              SecureRandom.make((size) => new Uint8Array(size).fill(3)),
+            ),
+          ),
+        ),
       ),
       Layer.provideMerge(NodeHttpServer.layerTest),
       Layer.provideMerge(ServerSettings.layerTest()),
@@ -295,7 +353,8 @@ const makeHarness = Effect.fnUntraced(function* (threads: Layer.Layer<never> = L
   const call = (path: string, init: RequestInit = {}) =>
     Effect.promise(() => fetch(`${origin}/inference/${path}`, init));
   const stops = Context.get(services, InferenceStops.InferenceStops);
-  return { call, seen, records, hangStarted, settings, stops };
+  const masking = Context.get(services, SensitiveMasking.SensitiveMasking);
+  return { call, seen, records, hangStarted, settings, stops, origin, masking };
 });
 
 const post = (token: string, body: unknown, headers: Record<string, string> = {}) => ({
@@ -303,6 +362,48 @@ const post = (token: string, body: unknown, headers: Record<string, string> = {}
   headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...headers },
   body: JSON.stringify(body),
 });
+
+it.live("masks outbound provider requests and restores streamed placeholders", () =>
+  Effect.gen(function* () {
+    const { call, seen, origin, masking } = yield* makeHarness();
+    const issued = yield* masking.issue({
+      threadId: thread,
+      provider: "anthropic",
+      upstreamOrigin: `${origin}/masked-up`,
+      origin,
+      knownValues: ["alice"],
+    });
+    const response = yield* call(`mask/${issued.token}/anthropic/v1/messages`, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer oauth-secret",
+        "x-api-key": "key-secret",
+        "anthropic-beta": "oauth-2025-04-20",
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+        cookie: "t3=session",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet",
+        stream: true,
+        system: "alice at 192.168.1.20",
+        messages: [{ role: "user", content: "inspect 192.168.1.20" }],
+      }),
+    });
+    const text = yield* Effect.promise(() => response.text());
+    expect(text).toContain("192.168.1.20");
+    expect(text).not.toContain("M3M_");
+    const upstream = yield* Queue.take(seen);
+    expect(upstream.headers.authorization).toBe("Bearer oauth-secret");
+    expect(upstream.headers["x-api-key"]).toBe("key-secret");
+    expect(upstream.headers["anthropic-beta"]).toBe("oauth-2025-04-20");
+    expect(upstream.headers.cookie).toBeUndefined();
+    const body = JSON.stringify(upstream.body);
+    expect(body).not.toContain("192.168.1.20");
+    expect(body).not.toContain("alice");
+    expect(body).toContain("M3M_");
+  }),
+);
 
 it.live("stops a looping reply with the protocol's error, records why, and frees the server", () =>
   Effect.gen(function* () {
