@@ -222,9 +222,11 @@ export function createCiRunnersRequestHandler(store = new RunnerStore(), options
             const autoToken =
               typeof body.apiToken === "string" && body.apiToken.trim().length > 0
                 ? body.apiToken.trim()
-                : result.plan.provider === "custom-http" &&
-                    typeof body.registrationToken === "string"
-                  ? body.registrationToken.trim()
+                : result.plan.provider === "custom-http"
+                  ? result.plan.runnerToken ||
+                    (typeof body.registrationToken === "string"
+                      ? body.registrationToken.trim()
+                      : "")
                   : "";
             registeredRunner = await store.createRunner({
               name: result.plan.name,

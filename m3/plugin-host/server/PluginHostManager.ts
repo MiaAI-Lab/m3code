@@ -316,11 +316,37 @@ export class PluginHostManager {
     const running = this.sidecars.get(pluginId);
     if (!running) return;
     this.sidecars.delete(pluginId);
-    try {
-      running.child.kill("SIGTERM");
-    } catch {
-      // Ignore already exited processes.
-    }
+    const { child } = running;
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(killTimer);
+        child.off("exit", done);
+        child.off("close", done);
+        child.off("error", done);
+        resolve();
+      };
+      const killTimer = setTimeout(() => {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // Ignore already exited processes.
+        }
+        done();
+      }, 2000);
+      killTimer.unref();
+      child.once("exit", done);
+      child.once("close", done);
+      child.once("error", done);
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        done();
+      }
+    });
   }
 
   async shutdown(): Promise<void> {

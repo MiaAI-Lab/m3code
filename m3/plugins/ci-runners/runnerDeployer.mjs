@@ -1,4 +1,5 @@
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 
 import { normalizeLabels, RUNNER_PROVIDERS } from "./runnerStore.mjs";
 
@@ -233,6 +234,10 @@ export function generateDeploymentPlan(input = {}) {
             : `http://127.0.0.1:${port}`;
   const registrationToken =
     typeof input.registrationToken === "string" ? input.registrationToken.trim() : "";
+  const effectiveCustomHttpToken =
+    provider === "custom-http"
+      ? registrationToken || NodeCrypto.randomBytes(32).toString("hex")
+      : "";
   const tokenPlaceholder = registrationToken || "<RUNNER_TOKEN>";
 
   let image = "node:22-alpine";
@@ -251,7 +256,7 @@ export function generateDeploymentPlan(input = {}) {
       `M3_RUNNER_WORKDIR=/workspace`,
       `M3_RUNNER_CONCURRENCY=${concurrency}`,
       `M3_RUNNER_LABELS=${labels.join(",")}`,
-      ...(registrationToken ? [`M3_RUNNER_TOKEN=${registrationToken}`] : []),
+      `M3_RUNNER_TOKEN=${effectiveCustomHttpToken}`,
     ];
   } else if (provider === "github") {
     image =
@@ -409,6 +414,7 @@ WantedBy=multi-user.target
     workDir,
     image,
     suggestedApiBaseUrl,
+    ...(provider === "custom-http" ? { runnerToken: effectiveCustomHttpToken } : {}),
     dockerCommand: displayDockerCmd,
     dockerRunArgv,
     dockerComposeYaml: `${composeLines.join("\n")}\n`,
@@ -467,6 +473,7 @@ export async function executeDeployment(input = {}) {
         provider: plan.provider,
         suggestedApiBaseUrl: plan.suggestedApiBaseUrl,
         labels: plan.labels,
+        ...(plan.runnerToken ? { runnerToken: plan.runnerToken } : {}),
       },
     };
   }
@@ -504,6 +511,7 @@ export async function executeDeployment(input = {}) {
         provider: plan.provider,
         suggestedApiBaseUrl: plan.suggestedApiBaseUrl,
         labels: plan.labels,
+        ...(plan.runnerToken ? { runnerToken: plan.runnerToken } : {}),
       },
     };
   }

@@ -236,6 +236,11 @@ describe("m3/plugins/ci-runners", () => {
     assert.strictEqual(dockerPlan.suggestedApiBaseUrl, "http://127.0.0.1:8899");
     assert.include(dockerPlan.dockerComposeYaml, "8899:8899");
     assert.include(dockerPlan.dockerComposeYaml, "M3_RUNNER_CONCURRENCY");
+    assert.isString(dockerPlan.runnerToken);
+    assert.isAtLeast(dockerPlan.runnerToken!.length, 64);
+    assert.include(dockerPlan.dockerComposeYaml, `M3_RUNNER_TOKEN: "${dockerPlan.runnerToken}"`);
+    assert.include(dockerPlan.systemdUnit, `Environment="M3_RUNNER_TOKEN=${dockerPlan.runnerToken}"`);
+    assert.include(dockerPlan.dockerRunArgv, `M3_RUNNER_TOKEN=${dockerPlan.runnerToken}`);
     assert.include(M3_RUNNER_AGENT_SCRIPT, "/health");
 
     const ghSystemd = generateDeploymentPlan({
