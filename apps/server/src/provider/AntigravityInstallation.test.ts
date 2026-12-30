@@ -149,7 +149,7 @@ const makeHarness = Effect.fn("test.makeAntigravityInstallation")(function* (
   const requests: string[] = [];
   const validations: Array<{
     executable: AntigravityInstallation.AntigravityExecutable;
-    version: string;
+    version: string | undefined;
   }> = [];
   const installationFs = options.fileSystem ?? fs;
   const trackedFs = FileSystem.FileSystem.of({
@@ -172,7 +172,10 @@ const makeHarness = Effect.fn("test.makeAntigravityInstallation")(function* (
     ...(options.useDefaultValidation
       ? {}
       : {
-          validate: (executable: AntigravityInstallation.AntigravityExecutable, version: string) =>
+          validate: (
+            executable: AntigravityInstallation.AntigravityExecutable,
+            version: string | undefined,
+          ) =>
             Effect.sync(() => validations.push({ executable, version })).pipe(
               Effect.andThen(options.validate?.(executable, version) ?? Effect.void),
             ),
@@ -1400,10 +1403,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const repaired = yield* restarted.installation.resolve();
         expect(repaired.version).toBe("1.5.7");
         expect(yield* fs.readFileString(repaired.executablePath)).toBe(serverContents);
-        if (hostPlatform !== "win32") {
-          expect((yield* fs.stat(releaseDir)).mode & 0o777).toBe(0o500);
-          expect((yield* fs.stat(repaired.executablePath)).mode & 0o777).toBe(0o555);
-        }
+        expect((yield* fs.stat(releaseDir)).mode & 0o777).toBe(0o500);
+        expect((yield* fs.stat(repaired.executablePath)).mode & 0o777).toBe(0o555);
 
         // remove() unlocks and deletes read-only CLI releases cleanly.
         yield* restarted.installation.remove();
