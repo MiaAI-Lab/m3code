@@ -7,6 +7,15 @@ the official T3 Code mobile app keeps working against this fork's server.
 
 ## 2027-01-01: Sub-provider visibility, macOS Local Network signing, sidebar & sync pipeline fixes
 
+- **GitHub star prompt points to `MiaAI-Lab/m3code`**: updated `GitHubStarPrompt.tsx` so the
+  "Enjoying M3 Code? Star on GitHub" notification stars/opens `MiaAI-Lab/m3code` instead of
+  upstream `pingdotgg/t3code`.
+- **Clean upstream ports from `pingdotgg/t3code`**: ported 13 self-contained upstream fixes and
+  performance improvements: double-click inline code selection, terminal drawer theme tracking
+  (opening the model picker no longer repaints every open terminal), faster Find in Thread and
+  sibling checkpoint paths, PR diff hunk memory trimming, Linux build memory-fragmentation fix,
+  Claude subagent context usage, OpenCode per-instance Go usage keys, ACP multi-field forms /
+  stdin / terminal snapshot fixes, and desktop SnapShot & Windows taskbar pin fixes.
 - **Keep model sub-provider visible in picker rows and composer pill**: gave the sub-provider
   label in `ModelListRow` `shrink-0 max-w-28` so long model names no longer crush labels like
   `spark1` to `s...`, and displayed the active model's sub-provider in the `ProviderModelPicker`
