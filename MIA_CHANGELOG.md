@@ -5,6 +5,31 @@ changes on top of upstream [T3 Code](https://github.com/pingdotgg/t3code). It is
 `b90e554e0` (2026-11-06). Newest first. Every change to the client–server protocol is additive, so
 the official T3 Code mobile app keeps working against this fork's server.
 
+## 2027-01-01: Sub-provider visibility, macOS Local Network signing, sidebar & sync pipeline fixes
+
+- **Keep model sub-provider visible in picker rows and composer pill**: gave the sub-provider
+  label in `ModelListRow` `shrink-0 max-w-28` so long model names no longer crush labels like
+  `spark1` to `s...`, and displayed the active model's sub-provider in the `ProviderModelPicker`
+  composer pill when no `localPlace` chip is shown.
+- **macOS Local Network signing for local builds**: re-sign unsigned macOS app bundles in
+  `scripts/prepare-server-compile-cache.cjs` (`T3CODE_MACOS_LOCAL_SIGN_IDENTITY` or ad-hoc `-`)
+  so `Info.plist` (`com.t3tools.t3code` + `NSLocalNetworkUsageDescription`) is bound and macOS
+  Local Network privacy no longer rejects LAN inference servers with `EHOSTUNREACH`.
+- **Sidebar empty state**: removed the duplicate "No projects yet / + Add project" block at the
+  bottom of `Sidebar.tsx`, wired the remaining empty-state button to `openAddProjectDialog`, and
+  pruned the two stale i18n keys.
+- **Scheduled upstream Sync PR workflow & fork invariants (#64)**: upgraded
+  `.github/workflows/upstream-sync.yml` to open/update a `sync/upstream` → `main` PR instead of
+  pushing directly to `main`, added `FORK_PRINCIPLES.md` and `scripts/upstream-skips.txt`, pointed
+  `scripts/install.{sh,ps1}` and runtime CLI/SSH/web install hints at `MiaAI-Lab/m3code`, and
+  expanded `scripts/check-fork-invariants.sh` to block `ingest.t3.codes` and `t3.codes/install.*`.
+- **Community PRs merged**: #39 (OpenCode `OPENCODE_DB` warning & fallback), #42 (keep settled
+  conversation history under project folders), #43 (MCP object-map schema & context budget, fixes
+  #41), #44 (`omp update` without `--self`), #46 (keep ACP steering behind pending runtime
+  requests), #47 (OS keyring auth in Antigravity usage probe), #51 (read OpenCode 2.4 assistant
+  text from `session_part`), #59 (honor OMP `thinking.efforts` in picker, fixes #48), #62
+  (revalidate self-updated Windows Antigravity runtime, fixes #60), #65 (show Claude models hidden
+  by stale catalog aliases), and #66 (probe inference protocols with `[]` instead of `{}`).
 
 ## 2026-11-25: Runtime downloads come from this fork, not upstream
 
