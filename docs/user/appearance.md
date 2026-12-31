@@ -59,7 +59,8 @@ preference is saved separately on each device.
 
 The main sidebar, right panel, and terminal drawer open and close immediately by default. Move the
 **Panel animations** slider above 0 ms to add motion, up to 400 ms, unless reduced motion is enabled
-in your operating system. Moving between threads always snaps to the selected thread's panel state
+in your operating system. Clicking the sidebar button always slides the main sidebar, even at 0 ms;
+its keyboard shortcut follows the slider. Moving between threads always snaps to the selected thread's panel state
 without replaying its transitions.
 
 ## Custom themes

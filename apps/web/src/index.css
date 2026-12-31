@@ -1520,6 +1520,11 @@ html[data-glass] {
     --background: var(--app-theme-canvas);
   }
 
+  /* Controls inside a cleared surface that draw their own knob or pill with the canvas color. */
+  & :is([role="switch"], [data-slot^="toggle"]) {
+    --background: var(--app-theme-canvas);
+  }
+
   & .dialog-backdrop {
     background: color-mix(in srgb, var(--app-theme-canvas) 12%, transparent);
   }
@@ -1535,6 +1540,34 @@ html[data-glass] {
   }
 }
 
+/* Where the window itself is clear, backdrop-filter draws its blurred copy over the sharp original
+   instead of replacing it. Blur the workspace under a dialog directly, and keep small panels solid
+   enough to hide the text they cover. */
+html[data-glass="window"] {
+  /* macOS lays a gray material behind the window, so dark glass needs more tint to read as black. */
+  @media not (prefers-reduced-transparency: reduce) {
+    @variant dark {
+      --glass-tint: max(var(--glass-opacity) * 1.5 - 55%, var(--glass-opacity) * 1.75 - 75%);
+    }
+  }
+
+  & body:has(> [data-base-ui-portal] > .dialog-backdrop) > #root {
+    filter: blur(14px);
+    opacity: 0.6;
+  }
+
+  &
+    :is(
+      .surface-glass,
+      .alert-glass,
+      .dialog-glass,
+      .dropdown-glass,
+      [data-slot="composer-shell"]
+    ) {
+    --glass-opacity: 96%;
+  }
+}
+
 html[data-glass="painted"] {
   background:
     radial-gradient(60vw 70vh at 8% 0%, oklch(0.8 0.12 250), transparent 70%),
@@ -1544,9 +1577,9 @@ html[data-glass="painted"] {
 
   @variant dark {
     background:
-      radial-gradient(60vw 70vh at 8% 0%, oklch(0.45 0.16 262), transparent 70%),
-      radial-gradient(55vw 65vh at 100% 12%, oklch(0.42 0.15 315), transparent 70%),
-      radial-gradient(70vw 70vh at 70% 110%, oklch(0.45 0.1 200), transparent 70%),
+      radial-gradient(60vw 70vh at 8% 0%, oklch(0.36 0 0), transparent 70%),
+      radial-gradient(55vw 65vh at 100% 12%, oklch(0.3 0 0), transparent 70%),
+      radial-gradient(70vw 70vh at 70% 110%, oklch(0.33 0 0), transparent 70%),
       var(--app-theme-canvas) !important;
   }
 }
