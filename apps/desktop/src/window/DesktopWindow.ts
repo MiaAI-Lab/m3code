@@ -88,7 +88,7 @@ function syncMacosWindowButtons(window: Electron.BrowserWindow): void {
 
 const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linux
 const GLASS_WINDOW_COLOR = "#00000000";
-const GLASS_VIBRANCY = "fullscreen-ui";
+const GLASS_VIBRANCY = "hud";
 const TITLEBAR_LIGHT_SYMBOL_COLOR = "#1f2937";
 const TITLEBAR_DARK_SYMBOL_COLOR = "#f8fafc";
 const MAIN_WINDOW_BOUNDS_PERSIST_DEBOUNCE_MS = 500;

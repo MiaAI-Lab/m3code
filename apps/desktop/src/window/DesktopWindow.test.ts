@@ -1393,7 +1393,7 @@ describe("DesktopWindow", () => {
         yield* desktopWindow.syncAppearance;
       }).pipe(Effect.provide(layer));
 
-      assert.deepEqual(vi.mocked(main.window.setVibrancy).mock.calls, [["fullscreen-ui"], [null]]);
+      assert.deepEqual(vi.mocked(main.window.setVibrancy).mock.calls, [["hud"], [null]]);
       assert.deepEqual(vi.mocked(main.window.setBackgroundColor).mock.calls, [
         ["#00000000"],
         ["#00000000"],
@@ -1420,7 +1420,7 @@ describe("DesktopWindow", () => {
         yield* desktopWindow.createMain;
       }).pipe(Effect.provide(layer));
 
-      assert.equal(createdWindowOptions[0]?.vibrancy, "fullscreen-ui");
+      assert.equal(createdWindowOptions[0]?.vibrancy, "hud");
       assert.notEqual(createdWindowOptions[0]?.backgroundColor, "#00000000");
       assert.deepEqual(vi.mocked(main.window.setVibrancy).mock.calls, [[null]]);
     }),
