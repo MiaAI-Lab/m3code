@@ -334,13 +334,23 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     .filter(Boolean)
     .join(" · ");
 
-  // The marker below names the server, so a "(server)" the model name ends with would repeat it.
+  const triggerSubProvider =
+    localPlace === null && !selectedEntries && props.triggerLabel === undefined
+      ? selectedModel?.subProvider?.trim() || null
+      : null;
+  const repeatedSubProvider = triggerSubProvider === null ? null : ` (${triggerSubProvider})`;
+
+  // The marker below names the server/sub-provider, so a trailing "(name)" would repeat it.
   const triggerText =
     props.triggerLabel ??
     multipleLabel ??
     (localPlace !== null && repeatedPlace !== null && triggerTitle.endsWith(repeatedPlace)
       ? triggerTitle.slice(0, -repeatedPlace.length)
-      : triggerTitle);
+      : triggerSubProvider !== null &&
+          repeatedSubProvider !== null &&
+          triggerTitle.endsWith(repeatedSubProvider)
+        ? triggerTitle.slice(0, -repeatedSubProvider.length)
+        : triggerTitle);
   const triggerTextProps = {
     className: cn(
       "min-w-0 flex-1 overflow-hidden truncate",
@@ -508,6 +518,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             >
               <CpuIcon aria-hidden className="size-3 shrink-0" />
               <span className="truncate">{localPlace}</span>
+            </span>
+          ) : triggerSubProvider ? (
+            <span
+              data-composer-control-label
+              className="max-w-24 shrink-0 truncate text-xs text-muted-foreground"
+            >
+              {triggerSubProvider}
             </span>
           ) : null}
           {props.triggerSuffix}
