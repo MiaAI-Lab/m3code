@@ -1,0 +1,3 @@
+# Intentionally skipped upstream pingdotgg/t3code commits.
+# One full or abbreviated commit SHA per line, followed by an optional `# reason`.
+# Blank lines and lines starting with `#` are ignored.

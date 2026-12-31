@@ -1,3 +1,4 @@
+FORK_PRINCIPLES.md
 apps/mobile/src/components/M3Wordmark.tsx
 apps/mobile/src/features/settings/SettingsInferenceRouteScreen.tsx
 apps/mobile/src/features/threads/ThreadLastInferenceRequest.tsx
@@ -118,3 +119,4 @@ packages/shared/src/socketE2ee.test.ts
 packages/shared/src/socketE2ee.ts
 scripts/check-fork-invariants.sh
 scripts/mia-build-remote-runtime.sh
+scripts/upstream-skips.txt

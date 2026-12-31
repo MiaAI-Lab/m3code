@@ -1,6 +1,9 @@
 name: Upstream sync
 
 on:
+  schedule:
+    # Daily at 06:00 UTC
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +20,7 @@ env:
   UPSTREAM_REPO: https://github.com/pingdotgg/t3code.git
   UPSTREAM_BRANCH: main
   TARGET_BRANCH: main
+  SYNC_BRANCH: sync/upstream
 
 jobs:
   sync:
@@ -27,6 +31,7 @@ jobs:
         with:
           ref: ${{ env.TARGET_BRANCH }}
           fetch-depth: 0
+          token: ${{ secrets.SYNC_PR_TOKEN || github.token }}
 
       - name: Merge upstream
         id: merge
@@ -36,16 +41,38 @@ jobs:
           git config rerere.enabled true
           git remote add upstream "$UPSTREAM_REPO"
           git fetch --no-tags upstream "$UPSTREAM_BRANCH"
-          echo "pre=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          pre="$(git rev-parse HEAD)"
+          upstream_sha="$(git rev-parse "upstream/$UPSTREAM_BRANCH")"
+          echo "pre=$pre" >> "$GITHUB_OUTPUT"
+          echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
+
           if git merge-base --is-ancestor "upstream/$UPSTREAM_BRANCH" HEAD; then
-            echo "result=uptodate" >> "$GITHUB_OUTPUT"; exit 0
+            echo "result=uptodate" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          commit_count="$(git rev-list --count "HEAD..upstream/$UPSTREAM_BRANCH")"
+          echo "commit_count=$commit_count" >> "$GITHUB_OUTPUT"
+          git log --oneline -n 100 "HEAD..upstream/$UPSTREAM_BRANCH" > "$RUNNER_TEMP/incoming-commits.txt"
+
           if git merge --no-edit -m "Merge upstream/$UPSTREAM_BRANCH" "upstream/$UPSTREAM_BRANCH"; then
             echo "result=merged" >> "$GITHUB_OUTPUT"
           else
             git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt"
             git merge --abort
             echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Detect workflow changes
+        if: steps.merge.outputs.result == 'merged'
+        id: workflows
+        run: |
+          changed="$(git diff --name-only "${{ steps.merge.outputs.pre }}..HEAD" -- '.github/workflows/**' || true)"
+          if [ -n "$changed" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$changed" > "$RUNNER_TEMP/workflow-changes.txt"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Fork invariants
@@ -75,15 +102,8 @@ jobs:
             && echo "ok=true" >> "$GITHUB_OUTPUT" \
             || { tail -60 "$RUNNER_TEMP/guard.txt" > "$RUNNER_TEMP/tail.txt"; mv "$RUNNER_TEMP/tail.txt" "$RUNNER_TEMP/guard.txt"; echo "ok=false" >> "$GITHUB_OUTPUT"; }
 
-      - name: Push merge
-        if: steps.verify.outputs.ok == 'true'
-        run: git push origin "HEAD:$TARGET_BRANCH"
-
-      - name: Push merge for inspection
-        if: steps.merge.outputs.result == 'merged' && steps.verify.outputs.ok != 'true'
-        run: git push --force origin HEAD:refs/heads/sync/upstream
-
       - name: Check for Claude credentials
+        if: steps.merge.outputs.result != 'uptodate'
         id: claude
         env:
           KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -93,43 +113,101 @@ jobs:
         if: steps.claude.outputs.available == 'true' && (steps.merge.outputs.result == 'conflict' || (steps.merge.outputs.result == 'merged' && steps.verify.outputs.ok != 'true'))
         uses: ./.github/actions/setup-ci-deps
 
-      - name: Claude fixes the sync
+      - name: Claude resolves sync conflicts or invariant failures
         if: steps.claude.outputs.available == 'true' && (steps.merge.outputs.result == 'conflict' || (steps.merge.outputs.result == 'merged' && steps.verify.outputs.ok != 'true'))
+        id: claude_fix
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude_args: --max-turns 80 --allowedTools "Bash,Read,Edit,Write,Grep,Glob"
+          claude_args: --max-turns 50 --allowedTools "Bash,Read,Edit,Write,Grep,Glob"
           prompt: |
-            This is a fork of pingdotgg/t3code. Last night's merge of upstream/main into ${{ env.TARGET_BRANCH }} failed (merge conflicts, or the checks failed). The failure output is in ${{ runner.temp }}/conflicts.txt or ${{ runner.temp }}/guard.txt.
-            Fix it:
-            1. Start from origin/${{ env.TARGET_BRANCH }}, run `git merge upstream/${{ env.UPSTREAM_BRANCH }}` and resolve every conflict. Keep upstream's features and fixes. Keep these things REMOVED, and never bring them back: all telemetry, analytics, tracing, Sentry, PostHog, OpenTelemetry, Clerk, and the upstream agent-feedback feature. Keep everything the fork added of its own.
+            This is a fork of pingdotgg/t3code. Read FORK_PRINCIPLES.md and scripts/upstream-skips.txt first.
+            The automated merge of upstream/${{ env.UPSTREAM_BRANCH }} into ${{ env.TARGET_BRANCH }} failed (see ${{ runner.temp }}/conflicts.txt or ${{ runner.temp }}/guard.txt).
+            Fix it on a branch for a Pull Request (NEVER push to ${{ env.TARGET_BRANCH }}):
+            1. Start from origin/${{ env.TARGET_BRANCH }}, run `git merge upstream/${{ env.UPSTREAM_BRANCH }}` and resolve every conflict. Keep upstream's features and fixes while strictly upholding FORK_PRINCIPLES.md (zero telemetry, analytics, Sentry, PostHog, OpenTelemetry, Clerk, `ingest.t3.codes`, or upstream `t3.codes/install.*` URLs).
             2. Files listed in scripts/fork-protected.txt must stay byte-identical to origin/${{ env.TARGET_BRANCH }}. Never edit them.
-            3. The fork renumbers upstream's database migrations after its own (see apps/server/src/persistence/Migrations.ts): give each new upstream migration the next free ID, rename its file and test to match, and update every import.
-            4. Verify: scripts/check-fork-invariants.sh, scripts/check-fork-protected.sh origin/${{ env.TARGET_BRANCH }}, scripts/typecheck-all.sh, and the tests for the files you changed. Compare any test failure with origin/${{ env.TARGET_BRANCH }} before blaming your change.
-            5. If everything passes, commit and push to ${{ env.TARGET_BRANCH }}. If anything fails and you cannot fix it, push the merge to the branch sync/upstream instead and say what is left. Never force-push ${{ env.TARGET_BRANCH }}.
+            3. Keep fork database migrations intact (see apps/server/src/persistence/Migrations.ts).
+            4. Verify: `scripts/check-fork-invariants.sh`, `scripts/check-fork-protected.sh origin/${{ env.TARGET_BRANCH }}`, `scripts/typecheck-all.sh`, and tests for changed files.
+            5. Push your result to `refs/heads/${{ env.SYNC_BRANCH }}` (force-pushing `${{ env.SYNC_BRANCH }}` is fine; NEVER push to `${{ env.TARGET_BRANCH }}`). Summarize any flagged commits (network calls, telemetry/Clerk, cloud defaults, release URLs, or `.github/workflows/**` changes) in ${{ runner.temp }}/claude-notes.md.
 
-      - name: Report problem
-        if: steps.merge.outputs.result == 'conflict' || (steps.merge.outputs.result == 'merged' && steps.verify.outputs.ok != 'true')
+      - name: Push clean merge to sync branch
+        if: steps.merge.outputs.result == 'merged' && steps.claude_fix.outcome != 'success'
+        run: git push --force origin "HEAD:refs/heads/$SYNC_BRANCH"
+
+      - name: Open or update Sync PR
+        if: steps.merge.outputs.result != 'uptodate'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_PR_TOKEN || github.token }}
           RESULT: ${{ steps.merge.outputs.result }}
+          GUARD_OK: ${{ steps.guard.outputs.ok }}
+          VERIFY_OK: ${{ steps.verify.outputs.ok }}
+          WORKFLOW_CHANGED: ${{ steps.workflows.outputs.changed }}
+          UPSTREAM_SHA: ${{ steps.merge.outputs.upstream_sha }}
+          COMMIT_COUNT: ${{ steps.merge.outputs.commit_count }}
         run: |
-          if [ "$RESULT" = conflict ]; then
+          if ! git ls-remote --exit-code --heads origin "$SYNC_BRANCH" >/dev/null 2>&1; then
+            echo "No $SYNC_BRANCH branch pushed (unresolved merge conflict without agent resolution)."
             title="Upstream sync: merge conflicts"
-            detail="Conflicting files:"$'\n\n```\n'"$(cat "$RUNNER_TEMP/conflicts.txt")"$'\n```'
-          else
-            title="Upstream sync: checks failed"
-            detail="Merge was clean but checks failed. Nothing was pushed to $TARGET_BRANCH; the merge is on branch sync/upstream:"$'\n\n```\n'"$(cat "$RUNNER_TEMP/guard.txt")"$'\n```'
-          fi
-          body="$detail"$'\n\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"$'\n\n'"Resolve locally: \`git fetch upstream && git merge upstream/$UPSTREAM_BRANCH\`"
-          printf '## %s\n\n%s\n' "$title" "$body" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" = true ]; then
-            existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
-            if [ -n "$existing" ]; then
-              gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
-            else
-              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            detail="Merge of upstream/$UPSTREAM_BRANCH ($COMMIT_COUNT commits, head \`${UPSTREAM_SHA:0:10}\`) conflicted on:\n\n\`\`\`\n$(cat "$RUNNER_TEMP/conflicts.txt")\n\`\`\`\n\nRun: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" = true ]; then
+              existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+              if [ -n "$existing" ]; then
+                gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$(printf '%b' "$detail")"
+              else
+                gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$(printf '%b' "$detail")"
+              fi
             fi
+            exit 1
           fi
-          exit 1
+
+          body_file="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "## Upstream Sync (\`${UPSTREAM_SHA:0:10}\`)"
+            echo ""
+            echo "- **Incoming upstream commits:** ${COMMIT_COUNT:-unknown}"
+            echo "- **Initial merge:** \`$RESULT\`"
+            echo "- **Fork invariants:** \`${GUARD_OK:-not-run}\`"
+            echo "- **Typecheck & fork tests:** \`${VERIFY_OK:-not-run}\`"
+            echo "- **Workflow run:** $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo ""
+            if [ "$WORKFLOW_CHANGED" = "true" ]; then
+              echo "> [!WARNING]"
+              echo "> **Upstream modified \`.github/workflows/**\` — review carefully before merging so upstream workflows do not run under fork secrets:**"
+              echo ">"
+              while IFS= read -r wf; do
+                echo "> - \`$wf\`"
+              done < "$RUNNER_TEMP/workflow-changes.txt"
+              echo ""
+            fi
+            if [ -s "$RUNNER_TEMP/claude-notes.md" ]; then
+              echo "### Principles Audit & Resolution Notes"
+              cat "$RUNNER_TEMP/claude-notes.md"
+              echo ""
+            fi
+            if [ "$VERIFY_OK" != "true" ] && [ -s "$RUNNER_TEMP/guard.txt" ]; then
+              echo "### Check Output"
+              echo '```'
+              cat "$RUNNER_TEMP/guard.txt"
+              echo '```'
+              echo ""
+            fi
+            echo "### Principles Checklist"
+            echo "- [ ] \`scripts/check-fork-invariants.sh\` passes"
+            echo "- [ ] \`scripts/check-fork-protected.sh origin/main\` passes"
+            echo "- [ ] No telemetry, Clerk, or upstream install URLs introduced (see \`FORK_PRINCIPLES.md\`)"
+            echo "- [ ] Any \`.github/workflows/**\` changes audited"
+          } > "$body_file"
+
+          existing_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$SYNC_BRANCH" --base "$TARGET_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --repo "$GITHUB_REPOSITORY" \
+              --title "chore(sync): merge upstream/main (${UPSTREAM_SHA:0:10})" \
+              --body-file "$body_file"
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" \
+              --base "$TARGET_BRANCH" \
+              --head "$SYNC_BRANCH" \
+              --title "chore(sync): merge upstream/main (${UPSTREAM_SHA:0:10})" \
+              --body-file "$body_file"
+          fi
