@@ -1,5 +1,7 @@
 import { themeCssValueFetches } from "@t3tools/shared/themeCss";
 
+import { syncThemeGlass } from "./themeGlass";
+
 // Theme CSS comes from imported files and from agents, so it must not fetch: a
 // url() on an attribute selector can send what is on screen to another host.
 // The browser parses the text first, so the checks see normalized values and
@@ -54,6 +56,7 @@ export function applyThemeCss(css: string | undefined): void {
   const next = css ?? "";
   if (next === appliedCss) return;
   appliedCss = next;
+  syncThemeGlass(css);
   if (!themeSheet) {
     // Adopted sheets order after the document's own, and they cannot hold @import.
     themeSheet = new CSSStyleSheet();

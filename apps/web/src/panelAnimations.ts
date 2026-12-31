@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { type PanelAnimationDurationMs } from "@t3tools/contracts/settings";
 
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -36,6 +36,27 @@ export function usePanelAnimationSettings(): {
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const suppressed = useContext(PanelAnimationSuppressionContext);
   return { active: durationMs > 0 && !prefersReducedMotion && !suppressed, durationMs };
+}
+
+const SIDEBAR_TOGGLE_DURATION_MS = 350;
+
+/** A click on the sidebar button always glides, even while Panel animations is at 0 ms. */
+export function useSidebarToggleMotion(durationMs: PanelAnimationDurationMs): {
+  active: boolean;
+  durationMs: number;
+  start: () => void;
+} {
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [running, setRunning] = useState(false);
+  const timeoutRef = useRef(0);
+  const toggleDurationMs = durationMs || SIDEBAR_TOGGLE_DURATION_MS;
+  const start = () => {
+    if (prefersReducedMotion) return;
+    window.clearTimeout(timeoutRef.current);
+    setRunning(true);
+    timeoutRef.current = window.setTimeout(() => setRunning(false), toggleDurationMs + 50);
+  };
+  return { active: running, durationMs: running ? toggleDurationMs : durationMs, start };
 }
 
 export function usePanelPresence<T>(

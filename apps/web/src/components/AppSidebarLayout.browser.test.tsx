@@ -40,3 +40,27 @@ describe("sidebar toggle shortcut", () => {
     await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
   });
 });
+
+it("glides on a click of the sidebar button but not on the shortcut", async () => {
+  await page.viewport(1280, 800);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  await using screen = await render(
+    <AppSidebarLayout>
+      <p>Content</p>
+    </AppSidebarLayout>,
+  );
+  const wrapper = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+  const sidebarState = () => wrapper.getAttribute("data-sidebar-state");
+  const animations = () => wrapper.getAttribute("data-panel-animations");
+  const initialState = sidebarState();
+
+  await userEvent.keyboard("{Control>}b{/Control}");
+  await vi.waitFor(() => expect(sidebarState()).not.toBe(initialState));
+  expect(animations()).toBe("false");
+
+  screen.container.querySelector<HTMLButtonElement>("[data-sidebar-control] button")!.click();
+  await vi.waitFor(() => expect(animations()).toBe("true"));
+  expect(sidebarState()).toBe(initialState);
+  expect(wrapper.style.getPropertyValue("--panel-animation-duration")).toBe("350ms");
+  await vi.waitFor(() => expect(animations()).toBe("false"));
+});
