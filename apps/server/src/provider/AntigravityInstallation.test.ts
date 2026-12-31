@@ -149,7 +149,7 @@ const makeHarness = Effect.fn("test.makeAntigravityInstallation")(function* (
   const requests: string[] = [];
   const validations: Array<{
     executable: AntigravityInstallation.AntigravityExecutable;
-    version: string;
+    version: string | undefined;
   }> = [];
   const installationFs = options.fileSystem ?? fs;
   const trackedFs = FileSystem.FileSystem.of({
@@ -172,7 +172,10 @@ const makeHarness = Effect.fn("test.makeAntigravityInstallation")(function* (
     ...(options.useDefaultValidation
       ? {}
       : {
-          validate: (executable: AntigravityInstallation.AntigravityExecutable, version: string) =>
+          validate: (
+            executable: AntigravityInstallation.AntigravityExecutable,
+            version: string | undefined,
+          ) =>
             Effect.sync(() => validations.push({ executable, version })).pipe(
               Effect.andThen(options.validate?.(executable, version) ?? Effect.void),
             ),
@@ -1359,6 +1362,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
           mode: 0o755,
         });
 
+        if (hostPlatform === "win32") {
+          // Windows cannot lock the release read-only, so a self-update is revalidated and recorded.
+          const healed = yield* installation.resolve();
+          expect(healed.version).toBe("1.5.7");
+          expect(yield* fs.readFileString(healed.executablePath)).toBe(
+            `${serverContents}self-updated\n`,
+          );
+          expect(JSON.parse(yield* fs.readFileString(recordPath))).toMatchObject({
+            executable: { bytes: Buffer.byteLength(`${serverContents}self-updated\n`) },
+          });
+          const restarted = yield* makeHarness({ baseDir, native: true });
+          expect(yield* restarted.installation.state).toMatchObject({
+            phase: "idle",
+            installedVersion: "1.5.7",
+          });
+          yield* restarted.installation.remove();
+          expect(yield* fs.exists(restarted.installation.managedDirectory)).toBe(false);
+          return;
+        }
+
         const resolveError = yield* installation.resolve().pipe(Effect.flip);
         expect(resolveError.detail).toContain("changed on disk");
 
@@ -1380,15 +1403,97 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const repaired = yield* restarted.installation.resolve();
         expect(repaired.version).toBe("1.5.7");
         expect(yield* fs.readFileString(repaired.executablePath)).toBe(serverContents);
-        if (hostPlatform !== "win32") {
-          expect((yield* fs.stat(releaseDir)).mode & 0o777).toBe(0o500);
-          expect((yield* fs.stat(repaired.executablePath)).mode & 0o777).toBe(0o555);
-        }
+        expect((yield* fs.stat(releaseDir)).mode & 0o777).toBe(0o500);
+        expect((yield* fs.stat(repaired.executablePath)).mode & 0o777).toBe(0o555);
 
         // remove() unlocks and deletes read-only CLI releases cleanly.
         yield* restarted.installation.remove();
         expect(yield* fs.exists(restarted.installation.managedDirectory)).toBe(false);
       }),
+  );
+
+  it.effect("revalidates and records a self-updated Windows runtime instead of failing", () =>
+    Effect.gen(function* () {
+      const validationVersions: Array<string | undefined> = [];
+      const { installation, fs, path, baseDir, stagingReleased } = yield* makeHarness({
+        native: true,
+        archive: Buffer.from(serverContents),
+        platform: "win32",
+        validate: (_executable, expectedVersion) =>
+          Effect.sync(() => validationVersions.push(expectedVersion)).pipe(
+            Effect.as(expectedVersion ?? "1.5.8"),
+          ),
+      });
+      yield* installation.start;
+      expect(yield* terminalState(installation)).toMatchObject({
+        phase: "succeeded",
+        installedVersion: "1.5.7",
+      });
+      yield* Deferred.await(stagingReleased);
+
+      const installed = yield* installation.resolve();
+      const releaseDir = installed.managedVersionDirectory!;
+      const recordPath = path.join(releaseDir, ".install-complete.json");
+      const updatedContents = `${serverContents}self-updated\n`;
+      yield* fs.writeFileString(installed.executablePath, updatedContents, { mode: 0o755 });
+
+      const healed = yield* installation.resolve();
+      expect(healed.version).toBe("1.5.8");
+      expect(healed.managedVersionDirectory).toBe(releaseDir);
+      expect(validationVersions).toContain(undefined);
+      expect(JSON.parse(yield* fs.readFileString(recordPath))).toMatchObject({
+        version: "1.5.8",
+        executable: { bytes: Buffer.byteLength(updatedContents) },
+      });
+
+      const restarted = yield* makeHarness({
+        baseDir,
+        native: true,
+        archive: Buffer.from(serverContents),
+        platform: "win32",
+      });
+      expect(yield* restarted.installation.state).toMatchObject({
+        phase: "idle",
+        installedVersion: "1.5.8",
+      });
+      expect((yield* restarted.installation.resolve()).version).toBe("1.5.8");
+    }),
+  );
+
+  it.effect("keeps the changed-on-disk error when a Windows runtime fails revalidation", () =>
+    Effect.gen(function* () {
+      const { installation, fs, path, stagingReleased } = yield* makeHarness({
+        native: true,
+        archive: Buffer.from(serverContents),
+        platform: "win32",
+        validate: (_executable, expectedVersion) =>
+          expectedVersion === undefined
+            ? Effect.fail(
+                new AntigravityInstallation.AntigravityInstallationError({
+                  operation: "verify",
+                  detail: "revalidation failed",
+                }),
+              )
+            : Effect.void,
+      });
+      yield* installation.start;
+      expect(yield* terminalState(installation)).toMatchObject({
+        phase: "succeeded",
+        installedVersion: "1.5.7",
+      });
+      yield* Deferred.await(stagingReleased);
+
+      const installed = yield* installation.resolve();
+      const recordPath = path.join(installed.managedVersionDirectory!, ".install-complete.json");
+      const recordBefore = yield* fs.readFileString(recordPath);
+      yield* fs.writeFileString(installed.executablePath, `${serverContents}damaged\n`, {
+        mode: 0o755,
+      });
+
+      const error = yield* installation.resolve().pipe(Effect.flip);
+      expect(error.detail).toContain("changed on disk");
+      expect(yield* fs.readFileString(recordPath)).toBe(recordBefore);
+    }),
   );
 
   it.effect(
@@ -1413,10 +1518,29 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         yield* fs.writeFileString(installed.executablePath, damagedContents, { mode: 0o755 });
 
         // Fail the publish rename (staged -> destination) after moving the damaged release aside.
+        // On Windows the startup check would otherwise heal the changed binary, so reject revalidation.
+        const rejectHeal =
+          hostPlatform === "win32"
+            ? {
+                validate: (
+                  _executable: AntigravityInstallation.AntigravityExecutable,
+                  expectedVersion: string | undefined,
+                ) =>
+                  expectedVersion === undefined
+                    ? Effect.fail(
+                        new AntigravityInstallation.AntigravityInstallationError({
+                          operation: "verify",
+                          detail: "revalidation failed",
+                        }),
+                      )
+                    : Effect.void,
+              }
+            : {};
         let renameToDestinationCount = 0;
         const failingRepair = yield* makeHarness({
           baseDir,
           native: true,
+          ...rejectHeal,
           fileSystem: FileSystem.FileSystem.of({
             ...fs,
             rename: (from, to) => {
@@ -1447,6 +1571,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const failingPointerWrite = yield* makeHarness({
           baseDir,
           native: true,
+          ...rejectHeal,
           fileSystem: FileSystem.FileSystem.of({
             ...fs,
             writeFileString: (target, content, options) =>
@@ -1539,6 +1664,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const pausedRepair = yield* makeHarness({
           baseDir,
           native: true,
+          ...rejectHeal,
           fileSystem: FileSystem.FileSystem.of({
             ...fs,
             rename: (from, to) =>
@@ -1560,6 +1686,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("Antigravity inst
         const secondServer = yield* makeHarness({
           baseDir,
           native: true,
+          ...rejectHeal,
           fileSystem: FileSystem.FileSystem.of({
             ...fs,
             exists: (target) =>
