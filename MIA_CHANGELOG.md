@@ -5,6 +5,16 @@ changes on top of upstream [T3 Code](https://github.com/pingdotgg/t3code). It is
 `b90e554e0` (2026-11-06). Newest first. Every change to the client–server protocol is additive, so
 the official T3 Code mobile app keeps working against this fork's server.
 
+## 2027-01-01: Glass theme
+
+- **Glass theme with a Transparency slider (web and desktop)**: a built-in theme (`m3-glass`, light
+  and dark). The macOS desktop window becomes see-through through native vibrancy; browsers, Windows,
+  and Linux get a painted backdrop. While it is on, the Glass opacity setting is shown as
+  **Transparency** under the themes. Any theme whose CSS sets `--theme-material: glass` gets the same
+  look, so duplicates and exports keep it.
+- **macOS main window is created with vibrancy, then set solid**: Chromium does not clear between
+  frames in a window that gains vibrancy later, which smears old frames under backdrop blurs.
+
 ## 2027-01-01: Sub-provider visibility, macOS Local Network signing, sidebar & sync pipeline fixes
 
 - **Keep model sub-provider visible in picker rows and composer pill**: gave the sub-provider

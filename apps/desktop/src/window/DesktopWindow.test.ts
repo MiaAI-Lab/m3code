@@ -137,6 +137,7 @@ function makeFakeBrowserWindow() {
     setOpacity: vi.fn(),
     setTitle: vi.fn(),
     setTitleBarOverlay: vi.fn(),
+    setVibrancy: vi.fn(),
     setWindowButtonPosition: vi.fn(),
     show: vi.fn(),
     webContents,
@@ -1370,6 +1371,77 @@ describe("DesktopWindow", () => {
       assert.lengthOf(vi.mocked(framed.window.setTitleBarOverlay).mock.calls, 0);
       assert.deepEqual(vi.mocked(overlay.window.setBackgroundColor).mock.calls, [["#ffffff"]]);
       assert.lengthOf(vi.mocked(overlay.window.setTitleBarOverlay).mock.calls, 1);
+    }),
+  );
+
+  it.effect("keeps the glass window clear through appearance changes until it is turned off", () =>
+    Effect.gen(function* () {
+      const main = makeFakeBrowserWindow();
+      const layer = layerTest({
+        window: main.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make(Option.some(main.window)),
+        platform: "darwin",
+        appearanceWindows: [{ window: main.window, titleBarOverlay: false }],
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        assert.isTrue(yield* desktopWindow.setGlass(true));
+        yield* desktopWindow.syncAppearance;
+        assert.isFalse(yield* desktopWindow.setGlass(false));
+        yield* desktopWindow.syncAppearance;
+      }).pipe(Effect.provide(layer));
+
+      assert.deepEqual(vi.mocked(main.window.setVibrancy).mock.calls, [["fullscreen-ui"], [null]]);
+      assert.deepEqual(vi.mocked(main.window.setBackgroundColor).mock.calls, [
+        ["#00000000"],
+        ["#00000000"],
+        ["#ffffff"],
+        ["#ffffff"],
+      ]);
+    }),
+  );
+
+  it.effect("creates a macOS window that can turn to glass later but starts solid", () =>
+    Effect.gen(function* () {
+      const main = makeFakeBrowserWindow();
+      const createdWindowOptions: Electron.BrowserWindowConstructorOptions[] = [];
+      const layer = layerTest({
+        window: main.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+        createdWindowOptions,
+        platform: "darwin",
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.createMain;
+      }).pipe(Effect.provide(layer));
+
+      assert.equal(createdWindowOptions[0]?.vibrancy, "fullscreen-ui");
+      assert.notEqual(createdWindowOptions[0]?.backgroundColor, "#00000000");
+      assert.deepEqual(vi.mocked(main.window.setVibrancy).mock.calls, [[null]]);
+    }),
+  );
+
+  it.effect("reports that the window stays solid where glass is unsupported", () =>
+    Effect.gen(function* () {
+      const main = makeFakeBrowserWindow();
+      const layer = layerTest({
+        window: main.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make(Option.some(main.window)),
+        platform: "win32",
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        assert.isFalse(yield* desktopWindow.setGlass(true));
+      }).pipe(Effect.provide(layer));
+
+      assert.lengthOf(vi.mocked(main.window.setVibrancy).mock.calls, 0);
     }),
   );
 

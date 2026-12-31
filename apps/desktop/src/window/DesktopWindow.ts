@@ -87,6 +87,8 @@ function syncMacosWindowButtons(window: Electron.BrowserWindow): void {
 }
 
 const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linux
+const GLASS_WINDOW_COLOR = "#00000000";
+const GLASS_VIBRANCY = "fullscreen-ui";
 const TITLEBAR_LIGHT_SYMBOL_COLOR = "#1f2937";
 const TITLEBAR_DARK_SYMBOL_COLOR = "#f8fafc";
 const MAIN_WINDOW_BOUNDS_PERSIST_DEBOUNCE_MS = 500;
@@ -146,6 +148,8 @@ export class DesktopWindow extends Context.Service<
     readonly zoomMain: (direction: MainWindowZoomDirection) => Effect.Effect<void>;
     readonly runMainContentsCommand: (command: MainWindowContentsCommand) => Effect.Effect<void>;
     readonly syncAppearance: Effect.Effect<void>;
+    /** Whether the main window now shows what is behind it. */
+    readonly setGlass: (enabled: boolean) => Effect.Effect<boolean>;
   }
 >()("@t3tools/desktop/window/DesktopWindow") {}
 
@@ -347,6 +351,7 @@ function getWindowTitleBarOptions(
 function syncWindowAppearance(
   window: Electron.BrowserWindow,
   hasTitleBarOverlay: boolean,
+  isGlass: boolean,
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
 ): Effect.Effect<void> {
@@ -355,7 +360,9 @@ function syncWindowAppearance(
       return;
     }
 
-    window.setBackgroundColor(getInitialWindowBackgroundColor(shouldUseDarkColors));
+    window.setBackgroundColor(
+      isGlass ? GLASS_WINDOW_COLOR : getInitialWindowBackgroundColor(shouldUseDarkColors),
+    );
     const { titleBarOverlay } = getWindowTitleBarOptions(shouldUseDarkColors, platform);
     if (hasTitleBarOverlay && typeof titleBarOverlay === "object") {
       window.setTitleBarOverlay(titleBarOverlay);
@@ -409,6 +416,7 @@ export const make = Effect.gen(function* () {
     Effect.suspend(() => pendingMainReveals.get(window) ?? electronWindow.reveal(window)),
   );
   let flushMainWindowBounds: Effect.Effect<void> = Effect.void;
+  const glassWindows = new WeakSet<Electron.BrowserWindow>();
   let remoteRequestHeaderOwner: Electron.BrowserWindow | null = null;
 
   const dismissConnectingSplash = Effect.gen(function* () {
@@ -483,7 +491,15 @@ export const make = Effect.gen(function* () {
       minHeight: DesktopAppSettings.MIN_MAIN_WINDOW_SIZE.height,
       show: false,
       autoHideMenuBar: true,
-      ...(environment.platform === "darwin" ? { disableAutoHideCursor: true } : {}),
+      ...(environment.platform === "darwin"
+        ? // Chromium only clears between frames in windows created with vibrancy. Adding it later
+          // smears old frames under any backdrop blur, so setGlass needs it from the start.
+          {
+            disableAutoHideCursor: true,
+            vibrancy: GLASS_VIBRANCY,
+            visualEffectState: "active" as const,
+          }
+        : {}),
       backgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors),
       ...iconOption,
       title: environment.displayName,
@@ -511,6 +527,7 @@ export const make = Effect.gen(function* () {
     pendingMainReveals.set(window, Effect.void);
     yield* rendererHistory.register(window.webContents, { surface: "main" });
     if (environment.platform === "darwin") {
+      window.setVibrancy(null);
       window.setAutoHideCursor(false);
     }
     let boundsPersistFiber: Fiber.Fiber<void, never> | undefined;
@@ -1275,9 +1292,33 @@ export const make = Effect.gen(function* () {
     syncAppearance: Effect.gen(function* () {
       const shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
       yield* electronWindow.syncAllAppearance((window, { titleBarOverlay }) =>
-        syncWindowAppearance(window, titleBarOverlay, shouldUseDarkColors, environment.platform),
+        syncWindowAppearance(
+          window,
+          titleBarOverlay,
+          glassWindows.has(window),
+          shouldUseDarkColors,
+          environment.platform,
+        ),
       );
     }).pipe(Effect.withSpan("desktop.window.syncAppearance")),
+    setGlass: Effect.fn("desktop.window.setGlass")(function* (enabled) {
+      if (environment.platform !== "darwin") return false;
+      const main = yield* electronWindow.main;
+      if (Option.isNone(main) || main.value.isDestroyed()) return false;
+      const window = main.value;
+      const shouldUseDarkColors = yield* electronTheme.shouldUseDarkColors;
+      if (enabled) glassWindows.add(window);
+      else glassWindows.delete(window);
+      window.setVibrancy(enabled ? GLASS_VIBRANCY : null);
+      yield* syncWindowAppearance(
+        window,
+        false,
+        enabled,
+        shouldUseDarkColors,
+        environment.platform,
+      );
+      return enabled;
+    }),
   });
 });
 

@@ -9,6 +9,16 @@ The standard M3 Code theme has two dark styles: **Dark**, a dark gray, and **OLE
 OLED screens. Pick one with its tile; **System** uses the one you picked last for its dark half.
 Other themes keep their own dark colors.
 
+### Glass
+
+The **Glass** theme makes the app see-through. In the macOS desktop app, your desktop and other
+windows show through, softly blurred. In a browser, and on Windows and Linux, a soft color backdrop
+stands in for them. The terminal stays solid so its text is easy to read.
+
+While Glass is on, a **Transparency** slider appears under the themes. Move it to 0% for a solid
+app, or higher to let more through. If your operating system is set to reduce transparency, the app
+stays solid.
+
 On web and desktop, use **Change theme** in the command palette to select a theme without leaving chat.
 Press **Cmd+Option+A** on macOS or **Ctrl+Alt+A** on Windows/Linux to open the theme picker directly.
 Use **Change appearance** in the command palette to choose System, Light, Dark, or OLED independently of
@@ -70,6 +80,9 @@ to another site. For a full-size image, use a [background image](#background-ima
 
 Class names in the app change between releases. For rules that keep working, target `data-slot`
 and other `data-` attributes, such as `[data-chat-header]` or `[data-slot="button"]`.
+
+To give your own theme the see-through look of [Glass](#glass), add
+`:root { --theme-material: glass; }`.
 
 If a rule hides something you need, run `t3 theme set t3-chat` on the server to switch to a
 built-in theme, or press **Cmd+Option+A** on macOS or **Ctrl+Alt+A** on Windows/Linux to pick

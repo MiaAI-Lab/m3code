@@ -1488,6 +1488,69 @@ html[data-theme-id]:not([data-theme-id=""]) {
   --terminal-selection-background: var(--app-theme-terminal-selection-background);
 }
 
+/* Glass themes (themeGlass.ts). One tint on the body carries the whole workspace, so nested
+   surfaces go clear instead of stacking their own. "window" shows the desktop through the native
+   window blur; "painted" stands in where the window cannot be see-through. */
+html[data-glass] {
+  --glass-blur: 28px;
+  --glass-saturation: 1.5;
+  /* The Glass opacity setting runs from 40% to 100%. The tint follows it from almost clear to
+     solid, with the default 80% well on the clear side. */
+  --glass-tint: max(var(--glass-opacity) * 0.8 - 29%, var(--glass-opacity) * 3.25 - 225%);
+  --glass-canvas: color-mix(in srgb, var(--app-theme-canvas) var(--glass-tint), transparent);
+  background: transparent !important;
+
+  & body {
+    background-color: var(--glass-canvas) !important;
+  }
+
+  &[data-theme-id] [data-app-sidebar],
+  & [data-slot="sidebar-inset"],
+  & [data-app-modal] {
+    --background: transparent;
+    --sidebar: transparent;
+  }
+
+  &[data-theme-id] [data-chat-header] {
+    background-color: transparent;
+  }
+
+  /* Controls that float over scrolling content keep a surface of their own. */
+  & [data-slot="sidebar-inset"] :is([class*="bg-background/"], .surface-glass, .sticky) {
+    --background: var(--app-theme-canvas);
+  }
+
+  & .dialog-backdrop {
+    background: color-mix(in srgb, var(--app-theme-canvas) 12%, transparent);
+  }
+
+  & [data-app-modal] {
+    background-color: var(--glass-canvas);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    --glass-tint: 100%;
+  }
+}
+
+html[data-glass="painted"] {
+  background:
+    radial-gradient(60vw 70vh at 8% 0%, oklch(0.8 0.12 250), transparent 70%),
+    radial-gradient(55vw 65vh at 100% 12%, oklch(0.84 0.1 320), transparent 70%),
+    radial-gradient(70vw 70vh at 70% 110%, oklch(0.86 0.1 190), transparent 70%),
+    var(--app-theme-canvas) !important;
+
+  @variant dark {
+    background:
+      radial-gradient(60vw 70vh at 8% 0%, oklch(0.45 0.16 262), transparent 70%),
+      radial-gradient(55vw 65vh at 100% 12%, oklch(0.42 0.15 315), transparent 70%),
+      radial-gradient(70vw 70vh at 70% 110%, oklch(0.45 0.1 200), transparent 70%),
+      var(--app-theme-canvas) !important;
+  }
+}
+
 /* Theme-token dependency probes are restored synchronously, before paint. Keep
    transitions from observing the temporary sentinel color in between. */
 html[data-theme-token-probe],
